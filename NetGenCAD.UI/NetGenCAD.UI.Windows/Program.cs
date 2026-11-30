@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Markup.Xaml;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,6 +92,7 @@ namespace NetGenCAD
                 services.AddSingleton<ShapeScadServiceImpl>();
                 services.AddSingleton<ApiChangeNotifications>();
                 services.AddSingleton<App>(); // Avalonia app
+                services.AddSingleton<WindowSizeService>();
             },
             withResolver: sp =>
             {

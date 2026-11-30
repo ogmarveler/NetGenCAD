@@ -1,12 +1,14 @@
 # ![Logo](Assets/Images/logo.png) NetGenCAD API Documentation
 ###### 
 #### Description
-* Welcome to the NetGenCAD API Documentation! The API is used for creating and managing custom axes, solids, and objects used in OpenSCAD, a solid 3D CAD modeler. 
+* Welcome to the NetGenCAD API Documentation! The API is used for creating and managing custom axes, solids, and objects used in OpenSCAD. 
 * The API can be used for existing CAD migrations from other applications, or allow multiple team members in an intranet to work on the same objects.
 ###### 
 #### How It Differs From the UI
-* The API provides programmatic use of the NetGenCAD application The Axes and Object designer modules are available through the API, with the Shape Designer still being UI only as of this iteration. 
-* Whereas UI functions as both a UX and UI, the API allows for use of the UI as a data visualization tool. API requests will update in real-time, and a user can make manual adjustments through the UI or API.
+* The API provides programmatic use of the NetGenCAD application. 
+* The Axes and Object designer modules are available through the API, with the Shape Designer still being UI only as of this iteration. 
+* Whereas UI functions as both a UXUI, the API allows for use of the UI as a data visualization tool. 
+* API requests will update in real-time, and a user can make manual adjustments through the UI or API.
 ###### 
 #### Getting Started
 * The API is available in both REST and gRPC formats. The server automatically starts when NetGenCAD is running at `http://localhost:5000`. 
@@ -44,9 +46,9 @@
 * The equivalent gRPC request contains `axisId: 1`; use an empty request for all axes. 
 ###### 
 ###### 
-| Field | Type | Use | Example |
-| --- | :---: | --- | --- |
-| axisId | integer | Optional positive ID; omit to list all axes. | ?axisId=1 |
+| Field | Type | Use | Default | Example |
+| --- | :---: | --- | :---: | --- |
+| axisId | integer | Positive ID; omit to list all axes | Optional | ?axisId=1 |
 ###### 
 ###### 
 ### Convert Units
@@ -58,15 +60,15 @@
 * Native gRPC clients can call `AxesService.ConvertUnits` at `/createAxes.AxesService/ConvertUnits` instead.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| minX, maxX | number | X bounds. | "minX": 0, "maxX": 13 |
-| minY, maxY | number | Y bounds. | "minY": 0, "maxY": 13 |
-| minZ, maxZ | number | Z bounds. | "minZ": 0, "maxZ": 13 |
-| volume | number | Cubic centimeters or cubic inches. | "volume": 0 |
-| volumeScale | number | Cubic meters or cubic feet. | "volumeScale": 0 |
-| decimalPlaces | integer | Rounding precision, 0 through 15. | "decimalPlaces": 3 |
-| fromUnit | enum | METRIC or IMPERIAL. | "fromUnit": "METRIC" |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| minX, maxX | number | X bounds. |  | "minX": 0, "maxX": 13 |
+| minY, maxY | number | Y bounds. |  | "minY": 0, "maxY": 13 |
+| minZ, maxZ | number | Z bounds. |  | "minZ": 0, "maxZ": 13 |
+| volume | number | Cubic centimeters or inches. |  | "volume": 0 |
+| volumeScale | number | Cubic meters or feet. |  | "volumeScale": 0 |
+| decimalPlaces | integer | Rounding, 0 through 15. |  | "decimalPlaces": 3 |
+| fromUnit | enum | METRIC or IMPERIAL. |  | "fromUnit": "METRIC" |
 
 ```json
     {
@@ -90,17 +92,17 @@
 * The response includes `axisId` and `callingMethod`.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| minX, maxX | number | X bounds. | "minX": 0, "maxX": 100 |
-| minY, maxY | number | Y bounds. | "minY": 0, "maxY": 100 |
-| minZ, maxZ | number | Z bounds. | "minZ": 0, "maxZ": 100 |
-| selectedUnit | enum | METRIC or IMPERIAL. | "selectedUnit": "METRIC" |
-| selectedBackground | enum | LIGHT or DARK. | "selectedBackground": "LIGHT" |
-| decimalPlaces | integer | Optional; defaults to 3. | "decimalPlaces": 3 |
-| colorHex | string | Optional #RGB or #RRGGBB; takes precedence over oscadColor. | "colorHex": "#336699" |
-| oscadColor | string | Optional named OpenSCAD color. | "oscadColor": "Black" |
-| axisColorAlpha | number | Optional opacity from 0 to 1; defaults to 1. | "axisColorAlpha": 1 |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| minX, maxX | number | X bounds. | Required | "minX": 0, "maxX": 100 |
+| minY, maxY | number | Y bounds. | Required | "minY": 0, "maxY": 100 |
+| minZ, maxZ | number | Z bounds. | Required | "minZ": 0, "maxZ": 100 |
+| selectedUnit | enum | METRIC or IMPERIAL. | Required | "selectedUnit": "METRIC" |
+| selectedBackground | enum | LIGHT or DARK. | Required | "selectedBackground":"DARK" |
+| decimalPlaces | integer | Rounding precision | Optional, 3 | "decimalPlaces": 3 |
+| colorHex | string | #RGB or #RRGGBB | Optional | "colorHex": "#336699" |
+| oscadColor | string | Named OpenSCAD color | Optional | "oscadColor": "Black" |
+| axisColorAlpha | number | Opacity from 0 to 1 | Optional, 1 | "axisColorAlpha": 1 |
 
 ```json
     {
@@ -128,10 +130,10 @@
 * The ID takes precedence if both are supplied; omit either field when using the other.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| axisId | integer | Optional axis ID. | "axisId": 1 |
-| axisCallingMethod | string | Optional axis calling method. | "axisCallingMethod": "axis_name" |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| axisId | integer | Axis ID | Optional | "axisId": 1 |
+| axisCallingMethod | string | Axis calling method | Optional | "axisCallingMethod":"Get_" |
 
 ```json
     {
@@ -162,9 +164,9 @@
 * For example, `/v1/object/get?objectId=1` retrieves object 1.
 ###### 
 ###### 
-| Field | Type | Use | Example |
-| --- | :---: | --- | --- |
-| objectId | integer | Required positive object ID. | ?objectId=1 |
+| Field | Type | Use | Default | Example |
+| --- | :---: | --- | :---: | --- |
+| objectId | integer | Positive object ID | Required | ?objectId=1 |
 ###### 
 ###### 
 ### Create or Update a Solid
@@ -175,24 +177,24 @@
 * Reads a JSON body `CreateUpdateSolidRequest`.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| selectedSolidType | enum | CUBE, ROUND_CUBE, CYLINDER, ROUND_CYLINDER, SPHERE, POLYHEDRON, SURFACE, or TEXT. | "selectedSolidType": "CUBE" |
-| objectName | string | Nonempty object name. | "objectName": "Example" |
-| description | string | Nonempty solid description. | "description": "Example cube" |
-| axisId | integer | Optional axis ID; an axis calling method can be supplied instead. | "axisId": 1 |
-| selectedFilament | string | Optional; currently not used by solid creation. | "selectedFilament": "Other" |
-| selectedOperationType | enum | UNION, DIFFERENCE, or INTERSECTION. | "selectedOperationType": "UNION" |
-| dimensions | object | Solid dimensions and options; see the table below. | "dimensions": { ... } |
-| layer | integer | Module layer. | "layer": 0 |
-| alpha | number | Optional opacity; defaults to 1. | "alpha": 1 |
-| selectedUnit | enum | METRIC or IMPERIAL. | "selectedUnit": "METRIC" |
-| decimalPlaces | integer | Optional; defaults to 2. | "decimalPlaces": 2 |
-| axisUsedCallingMethod | string | Optional existing axis calling method. | "axisUsedCallingMethod": "axis_name" |
-| appendObject | boolean | Optional; defaults to false. | "appendObject": false |
-| isPreRendered | boolean | Optional; defaults to true. | "isPreRendered": true |
-| colorHex | string | Optional #RGB or #RRGGBB; takes precedence over oscadColor. | "colorHex": "#336699" |
-| oscadColor | string | Optional named OpenSCAD color. | "oscadColor": "Silver" |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| selectedSolidType | enum | CUBE, ROUND_CUBE, CYLINDER, ROUND_CYLINDER, SPHERE, POLYHEDRON, SURFACE, or TEXT. | Required | "selectedSolidType": "CUBE" |
+| objectName | string | Nonempty object name. | Required | "objectName": "Example" |
+| description | string | Nonempty solid description. | Required | "description": "Example cube" |
+| axisId | integer | Axis ID; an axis calling method can be supplied instead | Optional | "axisId": 1 |
+| selectedFilament | string | Currently not used by solid creation | Optional | "selectedFilament": "Other" |
+| selectedOperationType | enum | UNION, DIFFERENCE, or INTERSECTION. | Required | "selectedOperationType": "UNION" |
+| dimensions | object | Solid dimensions and options; see the table below. | Required | "dimensions": { ... } |
+| layer | integer | Module layer. | Required | "layer": 0 |
+| alpha | number | Opacity | Optional, 1 | "alpha": 1 |
+| selectedUnit | enum | METRIC or IMPERIAL. | Required | "selectedUnit": "METRIC" |
+| decimalPlaces | integer | Rounding precision | Optional, 2 | "decimalPlaces": 2 |
+| axisUsedCallingMethod | string | Existing axis calling method | Optional | "axisUsedCallingMethod":"..." |
+| appendObject | boolean | Append to an existing object | Optional, false | "appendObject": false |
+| isPreRendered | boolean | Pre-render the object | Optional, true | "isPreRendered": true |
+| colorHex | string | #RGB or #RRGGBB. | Optional | "colorHex": "#336699" |
+| oscadColor | string | Named OpenSCAD color | Optional | "oscadColor": "Silver" |
 
 ```json
     {
@@ -246,10 +248,10 @@
 * Reads a JSON body `DeleteItemRequest`.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| itemType | enum | SOLID or MODULE. | "itemType": "SOLID" |
-| itemId | integer | ID of the item to delete. | "itemId": 1 |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| itemType | enum | SOLID or MODULE. | Required | "itemType": "SOLID" |
+| itemId | integer | ID of the item to delete. | Required | "itemId": 1 |
 
 ```json
     {
@@ -270,11 +272,11 @@
 * The copy retains the original solid SCAD and rebuilds its object modules under the target name. 
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| sourceObjectName | string | Optional source name; use an ID or a name. | "sourceObjectName": "Example" |
-| sourceObjectId | integer | Optional source ID; takes precedence over the name. | "sourceObjectId": 1 |
-| targetObjectName | string | New name; omitted or empty chooses a name automatically. | "targetObjectName": "New example" |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| sourceObjectName | string | Object ID or Object Name | Optional | "sourceObjectName":"CurObj" |
+| sourceObjectId | integer | Source ID; takes precedence over the name | Optional | "sourceObjectId": 1 |
+| targetObjectName | string | New name; must not already exist | Optional, auto | "targetObjectName":"NewObj" |
 
 ```json
     {
@@ -294,28 +296,30 @@
 * For actual requests, omit unused fields and options for other solid types. The response includes `objectId`, `objectName`, and `objectModule.createdSolid`. Other solid types require different dimensions or options.
 ###### 
 ###### 
-| Field | Type | Use | JSON example |
-| --- | :---: | --- | --- |
-| id, axisDimensionsId, objectModuleId | integer | Not used by solid creation. | "id": 0, "axisDimensionsId": 0, "objectModuleId": 0 |
-| objectModuleName, solidCallMethod, material | string | Not used by solid creation. | "objectModuleName": "", "solidCallMethod": "", "material": "" |
-| shapeName | string | Name of a saved shape for a polyhedron. | "shapeName": "" |
-| operationType, solidType | enum | Not used; use the top-level selected types. | "operationType": "UNION", "solidType": "CUBE" |
-| description | string | Not used; use the top-level description. | "description": "" |
-| length, width, height, thickness | number | cube and round cube require positive length, width, and height. | "length": 10, "width": 10, "height": 10, "thickness": 0 |
-| radius, radius1, radius2, cylinderHeight | number | cylinders require positive radius or both radii, and positive height. | "radius": 0, "radius1": 0, "radius2": 0, "cylinderHeight": 0 |
-| xOffset, yOffset, zOffset | number | Translation offsets. | "xOffset": 0, "yOffset": 0, "zOffset": 0 |
-| xRotate, yRotate, zRotate | number | Rotation values. | "xRotate": 0, "yRotate": 0, "zRotate": 0 |
-| roundR, roundH | number | Not used by solid creation. | "roundR": 0, "roundH": 0 |
-| resolution | integer | Not used by solid creation. | "resolution": 0 |
-| surfaceFilePath | string | File path for a surface. | "surfaceFilePath": "" |
-| surfaceFileFormat, surfaceCenter, surfaceInvert | boolean | surfaceFileFormat controls automatic smoothing. | "surfaceFileFormat": false, "surfaceCenter": false, "surfaceInvert": false |
-| surfaceConvexity | integer | Surface convexity. | "surfaceConvexity": 1 |
-| surfaceScaleX, surfaceScaleY, surfaceScaleZ | number | Surface scaling factors. | "surfaceScaleX": 1, "surfaceScaleY": 1, "surfaceScaleZ": 1 |
-| textInput | string | Text for a text solid. | "textInput": "" |
-| textSize | number | Text size. | "textSize": 10 |
-| textDepth | number | Not used by solid creation; the service uses height. | "textDepth": 0 |
-| fontInput, textAlign, verticalAlign, textDirection, languageInput | string | Text font, alignment, direction, and language options. | "fontInput": "Sans", "textAlign": "Left", "verticalAlign": "Baseline", "textDirection": "L-to-R", "languageInput": "EN" |
-| volumeCm3, volumeIn3 | number | Not used by solid creation. | "volumeCm3": 0, "volumeIn3": 0 |
-| oscadMethod, createdAt | string | Not used by solid creation. | "oscadMethod": "", "createdAt": "" |
+| Field | Type | Use | Default | JSON example |
+| --- | :---: | --- | :---: | --- |
+| id, axisDimensionsId, objectModuleId | integer | Not used by solid creation. | Not used | "id": 0, "axisDimensionsId": 0, "objectModuleId": 0 |
+| objectModuleName, solidCallMethod, material | string | Not used by solid creation. | Not used | "objectModuleName": "", "solidCallMethod": "", "material": "" |
+| shapeName | string | Name of a saved shape for a polyhedron. | Optional | "shapeName": "" |
+| operationType, solidType | enum | Not used; use the top-level selected types. | Not used | "operationType": "UNION", "solidType": "CUBE" |
+| description | string | Not used; use the top-level description. | Not used | "description": "" |
+| length, width, height, thickness | number | cube and round cube require positive length, width, and height. | Optional | "length": 10, "width": 10, "height": 10, "thickness": 0 |
+| radius, radius1, radius2, cylinderHeight | number | cylinders require positive radius or both radii, and positive height. | Optional | "radius": 0, "radius1": 0, "radius2": 0, "cylinderHeight":0 |
+| xOffset, yOffset, zOffset | number | Translation offsets. | Optional | "xOffset": 0, "yOffset": 0, "zOffset": 0 |
+| xRotate, yRotate, zRotate | number | Rotation values. | Optional | "xRotate": 0, "yRotate": 0, "zRotate": 0 |
+| roundR, roundH | number | Not used by solid creation. | Not used | "roundR": 0, "roundH": 0 |
+| resolution | integer | Not used by solid creation. | Not used | "resolution": 0 |
+| surfaceFilePath | string | File path for a surface. | Optional | "surfaceFilePath": "" |
+| surfaceFileFormat, surfaceCenter, surfaceInvert | boolean | surfaceFileFormat controls automatic smoothing. | Optional | "surfaceFileFormat": false, "surfaceCenter": false, "surfaceInvert": false |
+| surfaceConvexity | integer | Surface convexity. | Optional | "surfaceConvexity": 1 |
+| surfaceScaleX, surfaceScaleY, surfaceScaleZ | number | Surface scaling factors. | Optional | "surfaceScaleX": 1, "surfaceScaleY": 1, "surfaceScaleZ": 1 |
+| textInput | string | Text for a text solid. | Optional | "textInput": "" |
+| textSize | number | Text size. | Optional | "textSize": 10 |
+| textDepth | number | Not used by solid creation; the service uses height. | Not used | "textDepth": 0 |
+| fontInput, textAlign | string | Text font and horizontal alignment. | Optional | "fontInput":"Sans", "textAlign":"Left" |
+| verticalAlign, textDirection | string | Vertical alignment and text direction. | Optional | "verticalAlign": "Baseline", "textDirection": "L-to-R" |
+| languageInput | string | Text language. | Optional | "languageInput": "EN" |
+| volumeCm3, volumeIn3 | number | Not used by solid creation. | Not used | "volumeCm3":0, "volumeIn3":0 |
+| oscadMethod, createdAt | string | Not used by solid creation. | Not used | "oscadMethod": "", "createdAt": "" |
 ###### 
 ###### 

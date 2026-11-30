@@ -528,7 +528,7 @@
 							<StackPanel Margin="0,0,0,7" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
 								<TextBlock IsVisible="{Binding !PreviewMirrorZ}" Classes="standardLabel" Text="Z" FontSize="13" />
 								<TextBlock IsVisible="{Binding PreviewMirrorZ}" Classes="standardLabel" Text="-Z" FontSize="13" />
-									<PathIcon Width="35" Height="25" Classes.rotated="{Binding PreviewMirrorZ}" Data="{StaticResource keyboard_shift_uppercase_regular}" Foreground="{DynamicResource CardForeground}" />
+									<PathIcon Width="35" Height="25" Classes.rotated180="{Binding PreviewMirrorZ}" Data="{StaticResource keyboard_shift_uppercase_regular}" Foreground="{DynamicResource CardForeground}" />
 							</StackPanel>
 						</StackPanel>
 

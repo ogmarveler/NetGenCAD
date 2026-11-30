@@ -30,7 +30,7 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
     // - 1200: Wraps earlier for smaller screens
     // - 1400: Current setting (good for most laptops)
     // - 1600: Only wraps for tablet/small screens
-    private const double WRAP_THRESHOLD_WIDTH = 1400;
+    private const double WRAP_THRESHOLD_WIDTH = 1920;
 
     public ScadShapeView()
     {
@@ -339,7 +339,7 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
         NumericDataGridTextColumn.Apply(e);
 
         // List of columns to exclude from display
-        var excludedColumns = new[] { "Id", "CreatedAt", "OSCADMethod", "PointX_MM", "PointX_IN", "PointY_MM", "PointY_IN", "PointZ_MM", "PointZ_IN", "PointsId", "Name" };
+        var excludedColumns = new[] { "Id", "CreatedAt", "OSCADMethod", "PointX_MM", "PointX_IN", "PointY_MM", "PointY_IN", "PointZ_MM", "PointZ_IN", "PointsId", "Name","ShapeDimensionsId" };
 
         if (excludedColumns.Contains(e.PropertyName))
         {

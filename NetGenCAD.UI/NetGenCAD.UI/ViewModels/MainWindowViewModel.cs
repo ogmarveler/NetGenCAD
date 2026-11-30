@@ -1,19 +1,20 @@
 using Avalonia;
-using Avalonia.Styling;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
-using NetGenCAD.UI.Views;
 using Microsoft.Extensions.DependencyInjection;
+using NetGenCAD.UI.Services;
+using NetGenCAD.UI.Views;
 using ReactiveUI;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
-using System.Windows.Input;
 using System.Threading.Tasks;
-using System.Collections.Generic;
+using System.Windows.Input;
 using ApiAvailabilityState = NetGenCAD.Core.Utility.EnumHelper.ViewModelEnums.ApiAvailability;
 
 namespace NetGenCAD.UI.ViewModels
@@ -52,10 +53,10 @@ namespace NetGenCAD.UI.ViewModels
             RefreshAllCommand = ReactiveCommand.Create(RefreshFromApiAsync);
             _apiTimer.Tick += async (_, _) => await CheckApiAsync();
         }
-
+         
         public object? MainViewContent { get => _mainViewContent; set => this.RaiseAndSetIfChanged(ref _mainViewContent, value); }
         public static void ToggleTheme() => Application.Current?.RequestedThemeVariant = Application.Current.ActualThemeVariant == ThemeVariant.Light ? ThemeVariant.Dark : ThemeVariant.Light;
-        public string Version => "0.1.0";  // NetGenCAD version
+        public string Version => "0.1.Z";  // NetGenCAD version
         public const string LocalApiAddress = "http://localhost:5000";
         public const string NamedPipeApiAddress = "NetGenCAD.Local";
         public static string UnixSocketApiAddress => Path.Combine(Path.GetTempPath(), "netgencad.socket");
@@ -73,7 +74,7 @@ namespace NetGenCAD.UI.ViewModels
             ApiAvailabilityState.Online => Brushes.ForestGreen,
             _ => Brushes.Firebrick
         };
-            
+
         public string ApiStatus => _apiStatus;
         public string ApiStatusLabel => _apiAvailability.ToString();
 

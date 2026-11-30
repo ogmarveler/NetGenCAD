@@ -18,7 +18,7 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         DataContext = App.Services!.GetRequiredService<MainViewModel>();
-        LoadMarkdownAsync("avares://NetGenCAD.UI/Assets/Guides/Designer.markdown");  // Relative or absolute path; Object Designer guide as main help
+        LoadMarkdownAsync("avares://NetGenCAD.UI/Assets/Guides/Readme.markdown");  // Relative or absolute path; Object Designer guide as main help
     }
 
     [RequiresUnreferencedCode("LoadMarkdownAsync uses ReactiveUI.ReactiveCommand.Create which may require unreferenced code.")]

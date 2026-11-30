@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -25,7 +26,8 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
     private CreateAxesViewModel ViewModel => (CreateAxesViewModel)DataContext!;
     private Window? _parentWindow;
     private IDisposable? _clientSizeObserver;
-    private const double WRAP_THRESHOLD_WIDTH = 1400;
+    // Widescreen - 2K and 4K monitors, no wrap
+    private const double WRAP_THRESHOLD_WIDTH = 2560;
 
     // Track if we've added the button columns
     private bool _metricButtonColumnAdded = false;
@@ -161,13 +163,13 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
 
         if (metricDataGrid != null)
         {
-            metricDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            metricDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
             metricDataGrid.MinWidth = 960;
         }
 
         if (imperialDataGrid != null)
         {
-            imperialDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            imperialDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
             imperialDataGrid.MinWidth = 960;
         }
     }
@@ -191,8 +193,40 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         }
     }
 
+    // Minimum window width (DIPs) at which an optional column is shown. Unlisted columns are always shown
+    // (AxisColor, AxisId, CallingMethod).
+    private static double GetColumnMinWidth(string propertyName) => propertyName switch
+    {
+        nameof(GeneratedModule.RangeX) or nameof(GeneratedModule.RangeY) or nameof(GeneratedModule.RangeZ) => 1700,
+        nameof(GeneratedModule.Unit) or nameof(GeneratedModule.Theme) => 1500,
+        nameof(GeneratedModule.Volume) or nameof(GeneratedModule.AxisColor) => 1200,
+        //nameof(GeneratedModule.MinX) or nameof(GeneratedModule.MaxX) => 1000,
+        //nameof(GeneratedModule.MinY) or nameof(GeneratedModule.MaxY) => 1000,
+        //nameof(GeneratedModule.MinZ) or nameof(GeneratedModule.MaxZ) => 1000,
+        _ => 0
+    };
+
+    private readonly Dictionary<DataGridColumn, double> _columnMinWidths = new();
+    private double _lastWindowWidth;
+
+    private void ApplyColumnVisibility(double windowWidth)
+    {
+        if (windowWidth <= 0)
+            return;
+
+        _lastWindowWidth = windowWidth;
+        foreach (var (column, minWidth) in _columnMinWidths)
+        {
+            var visible = windowWidth >= minWidth;
+            if (column.IsVisible != visible)
+                column.IsVisible = visible;
+        }
+    }
+
     private void AdjustLayoutBasedOnWindowWidth(double windowWidth)
     {
+        ApplyColumnVisibility(windowWidth);
+
         if (windowWidth < WRAP_THRESHOLD_WIDTH)
         {
             AdjustLayoutForNarrowScreen();
@@ -444,6 +478,13 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         });
 
         e.Column.CanUserResize = false;
+
+        var minWidth = GetColumnMinWidth(e.PropertyName);
+        if (minWidth > 0)
+        {
+            _columnMinWidths[e.Column] = minWidth;
+            e.Column.IsVisible = _lastWindowWidth <= 0 || _lastWindowWidth >= minWidth;
+        }
     }
 
     private sealed class ColorDataGridTextColumn : NumericDataGridTextColumn

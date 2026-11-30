@@ -33,7 +33,7 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
     // - 1200: Wraps earlier for smaller screens
     // - 1400: Current setting (good for most laptops)
     // - 1600: Only wraps for tablet/small screens
-    private const double WRAP_THRESHOLD_WIDTH = 1400;
+    private const double WRAP_THRESHOLD_WIDTH = 2560;
 
     public ScadObjectView()
     {
@@ -558,8 +558,44 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
             modulesDataGrid.MaxHeight = maxHeight * 0.62;
     }
 
+    // Minimum window width (DIPs) at which an optional column is shown. Columns not listed are always shown
+    // (SolidType, Layer, OperationType, Length, Width, Height must stay unlisted).
+    private static double GetColumnMinWidth(string propertyName) => propertyName switch
+    {
+        "Thickness_MM" or "Thickness_IN" => 1300,
+        "Radius_MM" or "Radius_IN" => 1300,
+        "Radius1_MM" or "Radius1_IN" => 1300,
+        "Radius2_MM" or "Radius2_IN" => 1300,
+        "CylinderHeight_MM" or "CylinderHeight_IN" => 1300,
+        "Description" => 1500,
+        "XRotate" or "YRotate" or "ZRotate" => 1600,
+        "XOffset_MM" or "YOffset_MM" or "ZOffset_MM" => 1700,
+        "XOffset_IN" or "YOffset_IN" or "ZOffset_IN" => 1700,
+        "ModuleColor" => 1800,
+        _ => 0
+    };
+
+    private readonly Dictionary<DataGridColumn, double> _columnMinWidths = new();
+    private double _lastWindowWidth;
+
+    private void ApplyColumnVisibility(double windowWidth)
+    {
+        if (windowWidth <= 0)
+            return;
+
+        _lastWindowWidth = windowWidth;
+        foreach (var (column, minWidth) in _columnMinWidths)
+        {
+            var visible = windowWidth >= minWidth;
+            if (column.IsVisible != visible)
+                column.IsVisible = visible;
+        }
+    }
+
     private void AdjustLayoutBasedOnWindowWidth(double windowWidth)
     {
+        ApplyColumnVisibility(windowWidth);
+
         if (windowWidth < WRAP_THRESHOLD_WIDTH)
         {
             // Switch to vertical stacking when width is too small
@@ -577,7 +613,7 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
         NumericDataGridTextColumn.Apply(e);
 
         // List of columns to exclude from display - Hide Imperial columns for Metric view
-        var excludedColumns = new[] { "Id", "ModuleDimensionsId", "OpenSCAD_DecimalPlaces", "CreatedAt", "Resolution", "OSCADMethod", "AxisDimensionsId", "AxisOSCADMethod", "Round_r_MM", "Round_r_IN", "Round_h_MM", "Round_h_IN", "ModuleName",
+        string[] excludedColumns = new[] { "Id", "ModuleDimensionsId", "OpenSCAD_DecimalPlaces", "CreatedAt", "Resolution", "OSCADMethod", "AxisDimensionsId", "AxisOSCADMethod", "Round_r_MM", "Round_r_IN", "Round_h_MM", "Round_h_IN", "ModuleName",
             "Length_IN", "Width_IN", "Height_IN", "Thickness_IN", "XOffset_IN", "YOffset_IN", "ZOffset_IN", "Material", "Radius_IN", "Radius1_IN", "Radius2_IN", "CylinderHeight_IN", "Name", "Volume_IN3", "Name", "Volume_CM3", "SurfaceInvert", "SurfaceCenter", "SurfaceFilePath", "Alpha", "ScaleX", "ScaleY", "ScaleZ", "FontStyle", "ModuleFile", "ObjectDimensionsId"  };
 
         if (excludedColumns.Contains(e.PropertyName))
@@ -674,6 +710,13 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
             _ => 21
         };
 
+        var minWidth = GetColumnMinWidth(e.PropertyName);
+        if (minWidth > 0)
+        {
+            _columnMinWidths[e.Column] = minWidth;
+            e.Column.IsVisible = _lastWindowWidth <= 0 || _lastWindowWidth >= minWidth;
+        }
+
         if (e.PropertyName is "Layer" or "OperationType")
             e.Column.Sort();
         else if (e.PropertyName == "SolidType" && e.Column is DataGridTextColumn solidTypeColumn)
@@ -690,6 +733,8 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
                     .ToArray();
                 for (int i = 0; i < columns.Length; i++)
                     columns[i].DisplayIndex = i;
+
+                ApplyColumnVisibility(_lastWindowWidth);
             });
         }
     }

@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Markup.Xaml;
 using NetGenCAD.Core.Interfaces;
 using NetGenCAD.Core.Models;
@@ -91,6 +91,7 @@ namespace NetGenCAD
                 services.AddSingleton<MainView>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<IScrewSizeService, ScrewSizeService>();
+                services.AddSingleton<WindowSizeService>();
                 services.AddSingleton<AxesServiceImpl>();
                 services.AddSingleton<ObjectScadServiceImpl>();
                 services.AddSingleton<ShapeScadServiceImpl>();

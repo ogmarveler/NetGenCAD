@@ -21,17 +21,18 @@
             BorderThickness="2"
             BoxShadow="1 1 2 0 Gray"
 			MaxWidth="1920"
+			Width="{Binding WindowSize.ContentWidth}"
 			CornerRadius="12"
             Classes="card_main">
 		<StackPanel
 			MaxWidth="1920"
 			Margin="20"
-			HorizontalAlignment="Stretch"
+			HorizontalAlignment="Center"
 			Background="{DynamicResource CardBackground}">
 			<md:MarkdownScrollViewer
 				x:Name="MarkdownView"
 				Margin="20"
-				HorizontalAlignment="Stretch"
+				HorizontalAlignment="Center"
 				TextBlock.Foreground="{DynamicResource CardForeground}"
 				TextBlock.TextAlignment="Justify"
 				TextBlock.TextWrapping="Wrap">

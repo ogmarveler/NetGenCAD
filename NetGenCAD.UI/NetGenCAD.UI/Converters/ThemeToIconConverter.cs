@@ -12,8 +12,8 @@ public class ThemeToIconConverter : IValueConverter
         {
             // Return the icon key based on theme
             return theme.Contains("Light", StringComparison.OrdinalIgnoreCase)
-                ? "circle_half_fill_regular"  // Light theme icon
-                : "dark_theme_regular";       // Dark theme icon
+                ? "weather_sunny_regular"  // Light theme icon
+                : "weather_moon_regular";       // Dark theme icon
         }
         return null;
     }

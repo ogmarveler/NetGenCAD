@@ -26,6 +26,8 @@
     <conv:ModuleDisplayNameConverter x:Key="ModuleDisplayNameConverter" />
     <conv:ThemeToIconConverter x:Key="ThemeToIconConverter" />
     <conv:StringEqualityConverter x:Key="StringEqualityConverter" />
+    <conv:CurrentViewConverter x:Key="CurrentViewConverter" />
+    <conv:CurrentViewConverter x:Key="NotCurrentViewConverter" Invert="True" />
     <conv:PolyhedronOperationTypeConverter x:Key="PolyhedronOperationTypeConverter" />
     <conv:PolyhedronOperationTypeToColorConverter x:Key="PolyhedronOperationTypeToColorConverter" />
     <conv:PolyhedronValidationConverter x:Key="PolyhedronValidationConverter" />
@@ -63,6 +65,7 @@
             <SolidColorBrush x:Key="MaroonBackground" Color="#7a4c5f" />
             <SolidColorBrush x:Key="DarkBlueForeground" Color="#f2ecff" />
             <SolidColorBrush x:Key="DarkBlueBackground" Color="#514e65" />
+			<PathIcon x:Key="ThemeIcon" Data="{StaticResource weather_sunny_regular}" FontWeight="Bold" Margin="0" Foreground="Black" Background="Transparent" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="CardBackground" Color="#212121" />
@@ -88,7 +91,7 @@
             <SolidColorBrush x:Key="MaroonForeground" Color="#7a4c5f" />
             <SolidColorBrush x:Key="DarkBlueBackground" Color="#f2ecff" />
             <SolidColorBrush x:Key="DarkBlueForeground" Color="#514e65" />
-
+			<PathIcon x:Key="ThemeIcon" Data="{StaticResource weather_moon_regular}" Margin="0" Foreground="White" Background="Transparent" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

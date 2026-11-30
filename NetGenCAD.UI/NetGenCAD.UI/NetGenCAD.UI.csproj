@@ -51,17 +51,18 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<AvaloniaResource Remove="Assets\Guides\Readme.markdown" />
-		<AvaloniaResource Remove="Assets\Images\axisCreation.png" />
-		<AvaloniaResource Remove="Assets\Images\axisCreationDark.png" />
 		<AvaloniaResource Remove="Assets\Images\bullionBars.png" />
 		<AvaloniaResource Remove="Assets\Images\bullionBarsCreateDark.png" />
-		<AvaloniaResource Remove="Assets\Images\coilCreateDark.png" />
-		<AvaloniaResource Remove="Assets\Images\coin.png" />
-		<AvaloniaResource Remove="Assets\Images\coinCreateDark.png" />
-		<AvaloniaResource Remove="Assets\Images\dataPyramid.png" />
-		<AvaloniaResource Remove="Assets\Images\hydraCollector.PNG" />
-		<AvaloniaResource Remove="Assets\Images\redAlertTeslaCoil.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Remove="Assets\Guides\Readme.markdown" />
+	  <None Remove="Assets\Images\coilCreateDark.png" />
+	  <None Remove="Assets\Images\coin.png" />
+	  <None Remove="Assets\Images\coinCreateDark.png" />
+	  <None Remove="Assets\Images\dataPyramid.png" />
+	  <None Remove="Assets\Images\hydraCollector.png" />
+	  <None Remove="Assets\Images\redAlertTeslaCoil.png" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -109,18 +110,33 @@
 	  <None Update="Assets\Images\bullionBarsCreateDark.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
 	  </None>
-	  <None Update="Assets\Images\coin.png">
+	  <AvaloniaResource Update="Assets\Images\axisCreationNew.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-	  </None>
-	  <None Update="Assets\Images\dataPyramid.png">
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coilCreateDark.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-	  </None>
-	</ItemGroup>
-
-	<ItemGroup>
-	  <None Update="Assets\Images\axisCreationDark.png">
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coin.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-	  </None>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coinCreateDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\dataPyramid.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\hydraCollector.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\hydraCollectorCreate.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\polyhedronInputsDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\redAlertTeslaCoil.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
 	</ItemGroup>
 
 </Project>
