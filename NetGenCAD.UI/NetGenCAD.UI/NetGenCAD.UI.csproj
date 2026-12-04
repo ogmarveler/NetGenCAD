@@ -1,0 +1,142 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<LangVersion>preview</LangVersion>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+		<PublishTrimmed>true</PublishTrimmed>
+		<TrimMode>link</TrimMode>
+		<SignAssembly>True</SignAssembly>
+		<Platforms>x64;ARM64</Platforms>
+		<IncludeHttpRuleProtos>true</IncludeHttpRuleProtos>
+		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+	  <DebugType>none</DebugType>
+	  <IsAotCompatible>True</IsAotCompatible>
+	  <IsTrimmable>True</IsTrimmable>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+	  <DebugType>full</DebugType>
+		<DebugSymbols>True</DebugSymbols>
+	  <IsAotCompatible>True</IsAotCompatible>
+	  <IsTrimmable>True</IsTrimmable>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+	  <DebugType>none</DebugType>
+	  <DebugSymbols>false</DebugSymbols>
+	  <IsAotCompatible>True</IsAotCompatible>
+	  <IsTrimmable>True</IsTrimmable>
+	</PropertyGroup>
+	
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+	  <DebugType>none</DebugType>
+	  <DebugSymbols>false</DebugSymbols>
+	  <IsAotCompatible>True</IsAotCompatible>
+	  <IsTrimmable>True</IsTrimmable>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)'=='Release'">
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**" Exclude="Assets\**\*.axaml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Remove="Assets\Images\bullionBars.png" />
+		<AvaloniaResource Remove="Assets\Images\bullionBarsCreateDark.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Remove="Assets\Guides\Readme.markdown" />
+	  <None Remove="Assets\Images\coilCreateDark.png" />
+	  <None Remove="Assets\Images\coin.png" />
+	  <None Remove="Assets\Images\coinCreateDark.png" />
+	  <None Remove="Assets\Images\dataPyramid.png" />
+	  <None Remove="Assets\Images\hydraCollector.png" />
+	  <None Remove="Assets\Images\redAlertTeslaCoil.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="12.2.0" />
+		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+		<PackageReference Include="Markdown.Avalonia.Tight" Version="12.0.2" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+		<PackageReference Include="ReactiveUI" Version="28.0.0" />
+		<PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
+		<PackageReference Include="ReactiveUI.Avalonia.Microsoft.Extensions.DependencyInjection" Version="12.1.9" />
+		<PackageReference Include="System.Reactive" Version="7.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Assets\Images\logo-large.png" Pack="True" PackagePath="logo-large.png" />
+		<ProjectReference Include="..\..\NetGenCAD.Core\NetGenCAD.Core.csproj" />
+		<ProjectReference Include="..\..\NetGenCAD.Designer\NetGenCAD.Designer.csproj" />
+		<Compile Update="Views\MainView.axaml.cs">
+		  <DependentUpon>MainView.axaml</DependentUpon>
+		</Compile>
+		<Compile Update="Views\ShapeView.axaml.cs">
+		  <DependentUpon>ShapeView.axaml</DependentUpon>
+		</Compile>
+		<None Update="Data\netgencad.db">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="Scad\Axes\axis_preview.scad">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="Scad\Axes\axes.scad">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="Scad\Images\logo-large.png">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="Scad\Solids\object.scad">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="Assets\Images\bullionBarsCreateDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </None>
+	  <AvaloniaResource Update="Assets\Images\axisCreationNew.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coilCreateDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coin.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\coinCreateDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\dataPyramid.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\hydraCollector.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\hydraCollectorCreate.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\polyhedronInputsDark.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <AvaloniaResource Update="Assets\Images\redAlertTeslaCoil.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	</ItemGroup>
+
+</Project>

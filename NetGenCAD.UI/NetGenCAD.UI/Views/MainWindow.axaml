@@ -1,0 +1,166 @@
+<Window
+    x:Class="NetGenCAD.UI.Views.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:NetGenCAD.UI.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:views="using:NetGenCAD.UI.Views"
+    xmlns:vm="using:NetGenCAD.UI.ViewModels"
+    Title="{Binding Version, StringFormat='NetGenCAD {0}'}"
+    d:DesignHeight="720"
+    d:DesignWidth="1280"
+    x:CompileBindings="True"
+    x:DataType="vm:MainWindowViewModel"
+    Background="{DynamicResource WindowBackground}"
+    Icon="/Assets/Images/logo-large.png"
+    mc:Ignorable="d">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+
+    <DockPanel HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+		
+        <DockPanel DockPanel.Dock="Top">
+
+			<!-- Left Alignment - Core Functions -->
+			<StackPanel DockPanel.Dock="Left" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center" Spacing="8" Margin="10">
+
+				<!-- Create-->
+				<TextBlock FontWeight="SemiBold" Text="Create" FontSize="15" VerticalAlignment="Center" />
+				
+				<!--  Axes  -->
+				<Button Width="40"
+                    MinWidth="0"
+                    Padding="0"
+					IsEnabled="{Binding MainViewContent, Converter={StaticResource NotCurrentViewConverter}, ConverterParameter={x:Type views:CreateAxesView}}"
+                    HorizontalContentAlignment="Center"
+                    Background="Transparent"
+	                Command="{Binding NewAxesCommand}">
+					<PathIcon Data="{StaticResource arrow_expand_regular}" Background="{DynamicResource RedBackground}" Foreground="{DynamicResource RedForeground}" />
+					<ToolTip.Tip>
+						<TextBlock Text="Axes" />
+					</ToolTip.Tip>
+				</Button>
+				
+				<!--  Shapes  -->
+				<Button Width="40"
+                    MinWidth="0"
+                    Padding="0"
+                    HorizontalContentAlignment="Center"
+					IsEnabled="{Binding MainViewContent, Converter={StaticResource NotCurrentViewConverter}, ConverterParameter={x:Type views:ScadShapeView}}"
+                    Background="Transparent"
+                    Command="{Binding NewShapeCommand}">
+					<PathIcon Data="{StaticResource select_object_regular}" Background="{DynamicResource GoldForeground}" Foreground="{DynamicResource GoldBackground}" />
+					<ToolTip.Tip>
+						<TextBlock Text="Shapes" />
+					</ToolTip.Tip>
+				</Button>
+
+				<!--  Objects  -->
+				<Button Width="40"
+                    MinWidth="0"
+                    Padding="0"
+					IsEnabled="{Binding MainViewContent, Converter={StaticResource NotCurrentViewConverter}, ConverterParameter={x:Type views:ScadObjectView}}"
+                    HorizontalContentAlignment="Center"
+                    Background="Transparent"
+                    Command="{Binding NewObjectCommand}">
+					<PathIcon Data="{StaticResource cube_regular}" Background="{DynamicResource PurpleForeground}" Foreground="{DynamicResource PurpleBackground}" />
+					<ToolTip.Tip>
+						<TextBlock Text="Objects" />
+					</ToolTip.Tip>
+				</Button>
+
+				<!--  Project Folder  -->
+				<Button Width="40"
+					MinWidth="0"
+					Padding="0"
+					HorizontalContentAlignment="Center"
+					Background="Transparent"
+					Command="{Binding OpenFolderCommand}">
+					<PathIcon Data="{StaticResource app_folder_regular}" Background="{DynamicResource DarkBlueForeground}" Foreground="{DynamicResource DarkBlueBackground}" />
+					<ToolTip.Tip>
+						<TextBlock Text="Project Folder" />
+					</ToolTip.Tip>
+				</Button>
+				
+			</StackPanel>
+			
+		<!-- Right Alignment - API -->
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8" Margin="10">
+
+			<!--  Tutorials  -->
+			<Button Width="40"
+					MinWidth="0"
+					Padding="0"
+				    IsEnabled="{Binding MainViewContent, Converter={StaticResource NotCurrentViewConverter}, ConverterParameter={x:Type views:MainView}}"
+					HorizontalContentAlignment="Center"
+					Background="Transparent"
+					Command="{Binding MainViewCommand}">
+				<PathIcon Data="{StaticResource question_circle_regular}" Foreground="{DynamicResource CardForeground}" />
+				<ToolTip.Tip>
+					<TextBlock Text="Tutorials" />
+				</ToolTip.Tip>
+			</Button>
+
+			<!--  Change Theme  -->
+			<Button Width="40"
+					MinWidth="0"
+					Padding="0"
+					HorizontalContentAlignment="Center"
+					Background="Transparent"
+					Command="{Binding ToggleCommand}"
+					Content="{DynamicResource ThemeIcon}">
+				<ToolTip.Tip>
+					<TextBlock Text="Switch between Dark and Light background themes. Default is System." />
+				</ToolTip.Tip>
+			</Button>
+
+			<!-- Refresh  -->
+			<Button Width="40"
+                    MinWidth="0"
+                    Padding="0"
+                    HorizontalContentAlignment="Center"
+                    Background="Transparent"
+                    Command="{Binding RefreshAllCommand}">
+				<PathIcon Data="{StaticResource arrow_sync_regular}" />
+				<ToolTip.Tip>
+					<TextBlock Text="Syncs the UI with any data that has been created from API usage" />
+				</ToolTip.Tip>
+			</Button>
+
+			<!-- API Status  -->
+			<Button MinWidth="80" HorizontalContentAlignment="Center" Background="Transparent" Command="{Binding CheckApiCommand}" ToolTip.Tip="{Binding ApiStatus}" AutomationProperties.Name="{Binding ApiStatus}" Padding="0">
+				<Button.Flyout>
+					<Flyout Placement="Bottom">
+						<StackPanel Spacing="10">
+								<ComboBox ItemsSource="{Binding ApiAddress}" SelectedItem="{Binding SelectedApiAddress, Mode=TwoWay}" HorizontalAlignment="Stretch" MinWidth="240">
+									<ToolTip.Tip>
+										<TextBlock Text="Addresses for local API requests. Selecting an address does not change the listener." />
+									</ToolTip.Tip>
+								</ComboBox>
+							<TextBlock Text="Network access and API mode controls are not available yet." TextWrapping="Wrap" MaxWidth="260" />
+						</StackPanel>
+					</Flyout>
+				</Button.Flyout>
+				<StackPanel Orientation="Horizontal" Spacing="10">
+					<PathIcon Width="20" Height="20" Data="{StaticResource globe_regular}" HorizontalAlignment="Center" Foreground="{Binding ApiStatusBrush}" />
+					<TextBlock FontWeight="SemiBold" Text="{Binding ApiStatusLabel}" FontSize="15" VerticalAlignment="Center" />
+				</StackPanel>
+			</Button>
+			
+		</StackPanel>
+	</DockPanel>
+
+		<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" >
+			<ContentControl
+                Margin="10"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
+                Content="{Binding MainViewContent}" />
+        </ScrollViewer>
+    </DockPanel>
+</Window>

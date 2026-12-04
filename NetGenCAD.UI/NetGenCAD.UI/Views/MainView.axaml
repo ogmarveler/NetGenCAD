@@ -1,0 +1,206 @@
+<UserControl
+    x:Class="NetGenCAD.UI.Views.MainView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:NetGenCAD.UI.ViewModels;assembly=NetGenCAD.UI"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:md="using:Markdown.Avalonia"
+    xmlns:views="using:NetGenCAD.UI.Views"
+    xmlns:vm="using:NetGenCAD.UI.ViewModels"
+    d:DesignHeight="720"
+    d:DesignWidth="1280"
+    x:CompileBindings="True"
+	x:DataType="vm:MainViewModel"
+	Background="{DynamicResource WindowBackground}"
+	mc:Ignorable="d">
+
+	<UserControl.Styles>
+		<Style Selector="Button.splitCardAction">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="Foreground" Value="{DynamicResource CardForeground}" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="VerticalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Center" />
+			<Setter Property="VerticalContentAlignment" Value="Center" />
+			<Setter Property="Height" Value="NaN" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="Padding" Value="4" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="FontSize" Value="16" />
+		</Style>
+	</UserControl.Styles>
+
+	<Grid>
+	<Border
+			Margin="10"
+            VerticalAlignment="Top"
+            BorderThickness="2"
+            BoxShadow="1 1 2 0 Gray"
+			MaxWidth="1920"
+			Width="{Binding WindowSize.ContentWidth}"
+			CornerRadius="12"
+            Classes="card_main">
+		<StackPanel
+			MaxWidth="1920"
+			Margin="20"
+			HorizontalAlignment="Center"
+			Background="{DynamicResource CardBackground}">
+			<Grid Margin="20" RowDefinitions="Auto,Auto,*" RowSpacing="{Binding RowDiagramSpacing}">
+				
+				<!-- Row 1 -->
+				<StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{Binding ColumnDiagramSpacing}">
+
+					<!-- Create Axes -->
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Grid.Column="0" Padding="1" VerticalAlignment="Stretch" Classes="splitCardAction" AutomationProperties.Name="Axes tutorial" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).AxisViewCommand}">
+								<StackPanel HorizontalAlignment="Center" Spacing="5" VerticalAlignment="Center">
+									<PathIcon Width="25" Height="25" Data="{StaticResource arrow_expand_regular}" HorizontalAlignment="Center"  Background="{DynamicResource RedBackground}" Foreground="{DynamicResource RedForeground}" />
+									<TextBlock Text="Tutorial" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<Button Classes="splitCardAction" ToolTip.Tip="Create axes" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).NewAxesCommand}" >
+									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+										<TextBlock Text="Create" HorizontalAlignment="Center" />
+										<TextBlock Text="Axes" HorizontalAlignment="Center" />
+									</StackPanel>
+								</Button>
+							</Border>
+						</Grid>
+					</Border>
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 0,6 L 30,6 M 24,0 L 30,6 L 24,12" />
+
+					<!-- Create Shapes -->
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Classes="splitCardAction" AutomationProperties.Name="Shapes tutorial"
+									Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).ShapeViewCommand}">
+								<StackPanel HorizontalAlignment="Center" Spacing="5">
+									<PathIcon Width="25" Height="25" Data="{StaticResource select_object_regular}" HorizontalAlignment="Center" Background="{DynamicResource GoldForeground}" Foreground="{DynamicResource GoldBackground}" />
+									<TextBlock Text="Tutorial" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<Button Classes="splitCardAction" ToolTip.Tip="Create shapes" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).NewShapeCommand}" >
+									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+										<TextBlock Text="Create" HorizontalAlignment="Center" />
+										<TextBlock Text="Shapes" HorizontalAlignment="Center" />
+									</StackPanel>
+								</Button>
+							</Border>
+						</Grid>
+					</Border>
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 0,6 L 30,6 M 24,0 L 30,6 L 24,12" />
+
+					<!-- Create Objects -->
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Classes="splitCardAction" AutomationProperties.Name="Objects tutorial"
+									Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).DesignerViewCommand}">
+								<StackPanel HorizontalAlignment="Center" Spacing="5">
+									<PathIcon Width="25" Height="25" Data="{StaticResource cube_regular}" HorizontalAlignment="Center" Background="{DynamicResource PurpleForeground}" Foreground="{DynamicResource PurpleBackground}" />
+									<TextBlock Text="Tutorial" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<Button Classes="splitCardAction" ToolTip.Tip="Create objects" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).NewObjectCommand}" >
+									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+										<TextBlock Text="Create" HorizontalAlignment="Center" />
+										<TextBlock Text="Objects" HorizontalAlignment="Center" />
+									</StackPanel>
+								</Button>
+							</Border>
+						</Grid>
+					</Border>
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 0,6 L 30,6 M 24,0 L 30,6 L 24,12" />
+
+					<!-- Create Collection -->
+					<Button Classes="card homeCard" Content="Collection" IsEnabled="False" ToolTip.Tip="Object Set view is not available yet" />
+
+				</StackPanel>
+
+				<!-- Row 2 -->
+				<StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{Binding ColumnDiagramSpacing}">
+
+					<!-- API Services -->
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Classes="splitCardAction" AutomationProperties.Name="API tutorial"
+									Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).ApiGuideCommand}">
+								<StackPanel HorizontalAlignment="Center" Spacing="5">
+									<PathIcon Width="25" Height="25" Data="{StaticResource globe_regular}" HorizontalAlignment="Center" Foreground="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).ApiStatusBrush}" />
+									<TextBlock Text="Tutorial" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<Button Classes="splitCardAction" Content="API" IsEnabled="False" ToolTip.Tip="API view is not available yet" >
+									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+										<TextBlock Text="API" HorizontalAlignment="Center" />
+										<TextBlock Text="Settings" HorizontalAlignment="Center" />
+									</StackPanel>
+								</Button>
+							</Border>
+						</Grid>
+					</Border>
+
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 30,6 L 0,6 M 6,0 L 0,6 L 6,12" />
+
+					<!--Data Services -->
+					<Button Classes="card homeCard" Content="Data" IsEnabled="False" ToolTip.Tip="Data view is not available yet" />
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 30,6 L 0,6 M 6,0 L 0,6 L 6,12" />
+
+					<!-- Open Renderer -->
+					<Button Classes="card homeCard" Content="Render" IsEnabled="False" ToolTip.Tip="Render view is not available yet" />
+
+					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 30,6 L 0,6 M 6,0 L 0,6 L 6,12" />
+
+					<!-- Open Folders -->
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Classes="splitCardAction" ToolTip.Tip="Open folder containing output and resource files" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).OpenFolderCommand}" >
+								<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+									<TextBlock Text="Project" HorizontalAlignment="Center" />
+									<TextBlock Text="Folder" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<Button Classes="splitCardAction" AutomationProperties.Name="Open folder hierarchy"
+									Command="{Binding ShowHierarchyCommand}">
+									<StackPanel HorizontalAlignment="Center" Spacing="5">
+										<PathIcon Width="25" Height="25" Data="{StaticResource app_folder_regular}" HorizontalAlignment="Center" Background="{DynamicResource DarkBlueForeground}" Foreground="{DynamicResource DarkBlueBackground}" />
+										<TextBlock Text="Hierarchy" HorizontalAlignment="Center" />
+									</StackPanel>
+								</Button>
+							</Border>
+						</Grid>
+					</Border>
+				</StackPanel>
+				<StackPanel Grid.Row="2" MaxWidth="1920" Margin="0" HorizontalAlignment="Center" Background="{DynamicResource CardBackground}">
+					<md:MarkdownScrollViewer
+						x:Name="MarkdownView"
+						Margin="0"
+						HorizontalAlignment="Center"
+						TextBlock.Foreground="{DynamicResource CardForeground}"
+						TextBlock.TextAlignment="Justify"
+						TextBlock.TextWrapping="Wrap">
+						<md:MarkdownScrollViewer.Styles>
+							<StyleInclude Source="/Styles/MarkdownCodeStyles.axaml" />
+						</md:MarkdownScrollViewer.Styles>
+					</md:MarkdownScrollViewer>
+				</StackPanel>
+				<!-- Object to Collection Arrow -->
+				<Path Grid.Row="0" Grid.RowSpan="2" Width="32" Height="12" HorizontalAlignment="Right" VerticalAlignment="Center"  Margin="0,0,84,0" 
+					  Classes="rotated90" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 0,6 L 30,6 M 24,0 L 30,6 L 24,12" />
+			</Grid>
+		</StackPanel>
+	</Border>
+
+		<views:ModalDialog Title="Folder Hierarchy" IsOpen="{Binding IsHierarchyModalOpen, Mode=TwoWay}">
+			<views:ModalDialog.Content>
+				<Border />
+			</views:ModalDialog.Content>
+		</views:ModalDialog>
+	</Grid>
+</UserControl>
