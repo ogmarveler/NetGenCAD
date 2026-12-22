@@ -367,3 +367,4 @@ FodyWeavers.xsd
 /NetGenCAD.UI/NetGenCAD.UI.Linux/NetGenCAD-0.2.0-linux-x64-arm64.tar.gz
 /NetGenCAD.sln
 /NetGenCAD.UI/NetGenCAD.UI.Windows/NetGenCAD-0.2.0-winx64.7z
+/NetGenCAD.UI/NetGenCAD.UI.Linux/Packaging/build-deb.sh
