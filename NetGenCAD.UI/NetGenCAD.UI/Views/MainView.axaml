@@ -197,9 +197,16 @@
 		</StackPanel>
 	</Border>
 
-		<views:ModalDialog Title="Folder Hierarchy" IsOpen="{Binding IsHierarchyModalOpen, Mode=TwoWay}">
+		<views:ModalDialog Title="Folder Hierarchy" IsOpen="{Binding IsHierarchyModalOpen, Mode=TwoWay}" VerticalAlignment="Top" MaxWidth="1920">
 			<views:ModalDialog.Content>
-				<Border />
+				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+					<SelectableTextBlock
+                    FontFamily="Courier New"
+					Foreground="{DynamicResource CardForeground}"
+					SelectionBrush="{DynamicResource LabelBackground}"
+                    Text="{Binding HierarchyText}"
+                    TextWrapping="Wrap" />
+				</ScrollViewer>
 			</views:ModalDialog.Content>
 		</views:ModalDialog>
 	</Grid>

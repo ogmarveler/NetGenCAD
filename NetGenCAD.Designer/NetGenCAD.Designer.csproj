@@ -10,6 +10,7 @@
 		<SignAssembly>True</SignAssembly>
 		<Platforms>x64;ARM64</Platforms>
 		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)'=='Release'">
@@ -51,12 +52,12 @@
 	  <PackageReference Include="Dapper.AOT" Version="1.1.0" />
 	  <PackageReference Include="Google.Api.CommonProtos" Version="2.17.0" />
 	  <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
-	  <PackageReference Include="Grpc.Tools" Version="2.85.0">
+	  <PackageReference Include="Grpc.Tools" Version="2.86.0">
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	  </PackageReference>
-	  <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" Version="11.0.0" />
-	  <PackageReference Include="System.Drawing.Common" Version="11.0.0" />
+	  <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" Version="11.0.1" />
+	  <PackageReference Include="System.Drawing.Common" Version="11.0.1" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -28,6 +28,10 @@ namespace NetGenCAD
         public static void Main(string[] args)
         {
             var rid = GetRuntimeIdentifier(); // e.g., "win-x64"
+            var scadPath = GetScadPath();
+            InitializeScadDirectory(Path.Combine(AppContext.BaseDirectory, "Scad"), scadPath);
+            InitializeDatabase(Path.Combine(AppContext.BaseDirectory, "Data", "netgencad.db"), GetDbPath());
+            Directory.SetCurrentDirectory(Path.GetDirectoryName(scadPath)!);
 
             BuildAvaloniaApp(rid).StartWithClassicDesktopLifetime(args, shutdownMode: Avalonia.Controls.ShutdownMode.OnMainWindowClose);
         }
@@ -49,7 +53,6 @@ namespace NetGenCAD
                 services.AddSingleton(provider =>
                 {
                     var dbPath = GetDbPath();
-                    //logger.LogInformation("Using DB path: {DbPath}, RID: {Rid}", dbPath, rid);
                     return dbPath;
                 });
 
@@ -65,21 +68,21 @@ namespace NetGenCAD
                 {
                     var dbPath = provider.GetRequiredService<string>();
                     SqliteConnection.ClearAllPools();
-                    var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Cache=Shared");
+                    var connectionString = new SqliteConnectionStringBuilder
+                    {
+                        DataSource = dbPath,
+                        Mode = SqliteOpenMode.ReadWrite,
+                        Cache = SqliteCacheMode.Shared
+                    }.ToString();
+                    var connection = new SqliteConnection(connectionString);
                     connection.Open(); // Open connection here    
                     return connection;
                 });
                 services.AddSingleton<MainWindowViewModel>(); // Root VM for MainWindow.axaml embedding
                 services.AddSingleton<CreateAxesViewModel>();
                 services.AddSingleton<CreateAxesView>();
-                services.AddSingleton<AxisView>();
-                services.AddSingleton<ApiGuideView>();
-                services.AddSingleton<ApiGuideViewModel>();
-                services.AddSingleton<AxisViewModel>();
-                services.AddSingleton<DesignerView>();
-                services.AddSingleton<DesignerViewModel>();
-                services.AddSingleton<ShapeView>();
-                services.AddSingleton<ShapeViewModel>();
+                services.AddTransient<GuideView>(); // One instance per guide, cached by MainWindowViewModel
+                services.AddSingleton<GuideViewModel>();
                 services.AddSingleton<ScadObjectView>();
                 services.AddSingleton<ScadObjectViewModel>();
                 services.AddSingleton<ScadShapeView>();
@@ -110,16 +113,55 @@ namespace NetGenCAD
             throw new PlatformNotSupportedException("Unsupported platform");
         }
 
-        private static string GetScadPath()
+        private static string GetApplicationDirectory()
         {
-            // Use bin directory for object.scad
-            return Path.Combine(AppContext.BaseDirectory, "Scad");
+            var processPath = Environment.ProcessPath
+                ?? throw new InvalidOperationException("Unable to determine the application executable path.");
+            return string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase)
+                ? AppContext.BaseDirectory
+                : Path.GetDirectoryName(processPath) ?? throw new InvalidOperationException("Unable to determine the application directory.");
         }
 
-        private static string GetDbPath()
+        private static string GetScadPath() => Path.Combine(GetApplicationDirectory(), "Scad");
+
+        private static void InitializeScadDirectory(string source, string destination)
         {
-            // Use bin directory for netgencad.db
-            return Path.Combine(AppContext.BaseDirectory, "Data", "netgencad.db");
+            if (!Directory.Exists(source))
+                throw new DirectoryNotFoundException($"Bundled SCAD directory not found: {source}");
+
+            if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+                return;
+
+            Directory.CreateDirectory(destination);
+            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+            foreach (var sourceFile in Directory.EnumerateFiles(source, "*", options))
+            {
+                var destinationFile = Path.Combine(destination, Path.GetRelativePath(source, sourceFile));
+                Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
+                if (!File.Exists(destinationFile))
+                    File.Copy(sourceFile, destinationFile);
+            }
+        }
+
+        private static string GetDbPath() => Path.Combine(GetApplicationDirectory(), "Data", "netgencad.db");
+
+        private static void InitializeDatabase(string source, string destination)
+        {
+            if (File.Exists(destination))
+                return;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            var temporaryPath = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.Copy(source, temporaryPath);
+                File.Move(temporaryPath, destination);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
         }
     }
 }

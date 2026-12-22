@@ -43,13 +43,13 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
             // Ensure it is only added the first time
             if (!_isDataGridPointsLoaded)
             {
-                AddActionButtonColumnToPointsDataGrid();
-                AddActionButtonColumnToPointsDataGridImperial();
+                PointsDataGrid.Columns.Add(CreateDeleteColumn());
+                PointsDataGridImperial.Columns.Add(CreateDeleteColumn());
                 _isDataGridPointsLoaded = true;
             }
             if (!_isDataGridFacesLoaded)
             {
-                AddActionButtonColumnToFacesDataGrid();
+                FacesDataGrid.Columns.Add(CreateDeleteColumn());
                 _isDataGridFacesLoaded = true;
             }
         };
@@ -69,13 +69,8 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
             _clientSizeObserver = _parentWindow.GetObservable(Window.ClientSizeProperty)
                 .Subscribe(size =>
                 {
-                    Console.WriteLine($"Window Width: {size.Width}");
-                    Console.WriteLine($"Window Height: {size.Height}");
                     AdjustLayoutBasedOnWindowWidth(size.Width);
-
-                    // Calculate DataGrid MaxHeight (use 95% of available height)
-                    double dataGridMaxHeight = size.Height * 0.93;
-                    SetDataGridMaxHeight(dataGridMaxHeight);
+                    SetDataGridMaxHeight(size.Height * 0.93);
                 });
 
             // Set initial layout based on current window width
@@ -85,84 +80,35 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
 
     private void SetDataGridMaxHeight(double maxHeight)
     {
-        // Find the DataGrids and set their MaxHeight
-        var pointsDataGrid = this.FindControl<DataGrid>("PointsDataGrid");
-        var pointsDataGridImperial = this.FindControl<DataGrid>("PointsDataGridImperial");
-        var facesDataGrid = this.FindControl<DataGrid>("FacesDataGrid");
-        var shapeDimensionsDataGrid = this.FindControl<DataGrid>("ShapeDimensionsDataGrid");
-        var shapeDimensionsDataGridImperial = this.FindControl<DataGrid>("ShapeDimensionsDataGridImperial");
-
-        if (pointsDataGrid != null)
-            pointsDataGrid.MaxHeight = maxHeight;
-
-        if (pointsDataGridImperial != null)
-            pointsDataGridImperial.MaxHeight = maxHeight;
-
-        if (facesDataGrid != null)
-            facesDataGrid.MaxHeight = maxHeight;
-
-        if (shapeDimensionsDataGrid != null)
-            shapeDimensionsDataGrid.MaxHeight = maxHeight * 0.5;
-
-        if (shapeDimensionsDataGridImperial != null)
-            shapeDimensionsDataGridImperial.MaxHeight = maxHeight * 0.5;
+        PointsDataGrid.MaxHeight = maxHeight;
+        PointsDataGridImperial.MaxHeight = maxHeight;
+        FacesDataGrid.MaxHeight = maxHeight;
+        ShapeDimensionsDataGrid.MaxHeight = maxHeight * 0.5;
+        ShapeDimensionsDataGridImperial.MaxHeight = maxHeight * 0.5;
     }
 
     private void AdjustLayoutBasedOnWindowWidth(double windowWidth)
     {
         if (windowWidth < WRAP_THRESHOLD_WIDTH)
         {
-            // Switch to vertical stacking when width is too small
-            AdjustLayoutForNarrowScreen();
+            // Stack vertically when the window is narrow
+            Grid.SetRow(PointsSection, 5);
+            Grid.SetColumn(PointsSection, 0);
+            Grid.SetColumnSpan(PointsSection, 2);
+            Grid.SetRowSpan(PointsSection, 1);
         }
         else
         {
-            // Use side-by-side layout for wider screens
-            AdjustLayoutForWideScreen();
+            // Side-by-side on wider screens
+            Grid.SetRow(PointsSection, 0);
+            Grid.SetColumn(PointsSection, 1);
+            Grid.SetColumnSpan(PointsSection, 1);
+            Grid.SetRowSpan(PointsSection, 6);
         }
     }
 
-    private void AdjustLayoutForNarrowScreen()
-    {
-        // Find the ScrollViewers by name
-        var pointsSection = this.FindControl<ScrollViewer>("PointsSection");
-        
-        if (pointsSection != null)
-        {
-            Grid.SetRow(pointsSection, 5);
-            Grid.SetColumn(pointsSection, 0);
-            Grid.SetColumnSpan(pointsSection, 2);
-            Grid.SetRowSpan(pointsSection, 1);
-        }
-    }
-
-    private void AdjustLayoutForWideScreen()
-    {
-        // Find the ScrollViewers by name
-        var pointsSection = this.FindControl<ScrollViewer>("PointsSection");
-        
-        if (pointsSection != null)
-        {
-            Grid.SetRow(pointsSection, 0);
-            Grid.SetColumn(pointsSection, 1);
-            Grid.SetColumnSpan(pointsSection, 1);
-            Grid.SetRowSpan(pointsSection, 6);
-        }
-    }
-
-    // Helper method to safely retrieve brush resources with fallback
-    private IBrush GetBrushResource(string resourceKey)
-    {
-        var resource = Application.Current?.FindResource(resourceKey);
-        
-        if (resource is IBrush brush)
-        {
-            return brush;
-        }
-        
-        // Fallback to default foreground colors based on theme
-        return new SolidColorBrush(Color.Parse("#FFFFFF")); // Default to white
-    }
+    private DataGridTemplateColumn CreateDeleteColumn() =>
+        DataGridButtonColumns.Delete<PolyhedronDimensions>(p => ViewModel.DeleteSelectedItemAsync(p));
 
     // Calling functions from View to ViewModel
     private void ClearButton_Click(object? sender, RoutedEventArgs e) => ViewModel.ClearInputs();
@@ -203,194 +149,85 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
     }
 
     // ====== POINTS DataGrid Methods ======
-    private void DataGrid_AutoGeneratingColumnPoints(object? sender, DataGridAutoGeneratingColumnEventArgs e)
+    private sealed record ColumnLayout(
+        HashSet<string> Excluded,
+        Dictionary<string, string> Headers,
+        Dictionary<string, int> Order,
+        int DefaultIndex);
+
+    private static ColumnLayout PointsLayout(string unit, string suffix, string otherSuffix) => new(
+        ["Id", "Name", "CreatedAt", "OSCADMethod", "PointX" + otherSuffix, "PointY" + otherSuffix, "PointZ" + otherSuffix, "Face", "FaceId", "ShapeDimensionsId"],
+        new()
+        {
+            ["PointX" + suffix] = $"X ({unit})",
+            ["PointY" + suffix] = $"Y ({unit})",
+            ["PointZ" + suffix] = $"Z ({unit})",
+            ["PolyhedronOperationType"] = "Apply To",
+            ["PointsId"] = "Point ID",
+        },
+        new()
+        {
+            ["PolyhedronOperationType"] = 1,
+            ["Description"] = 2,
+            ["PointsId"] = 3,
+            ["PointX" + suffix] = 4,
+            ["PointY" + suffix] = 5,
+            ["PointZ" + suffix] = 6,
+        },
+        DefaultIndex: 1);
+
+    private static readonly ColumnLayout MetricPointsLayout = PointsLayout("mm", "_MM", "_IN");
+    private static readonly ColumnLayout ImperialPointsLayout = PointsLayout("in", "_IN", "_MM");
+
+    private static readonly ColumnLayout FacesLayout = new(
+        ["Id", "CreatedAt", "OSCADMethod", "PointX_MM", "PointX_IN", "PointY_MM", "PointY_IN", "PointZ_MM", "PointZ_IN", "PointsId", "Name", "ShapeDimensionsId"],
+        new()
+        {
+            ["Face"] = "Face Points",
+            ["FaceId"] = "Face ID",
+            ["PolyhedronOperationType"] = "Apply To",
+        },
+        new()
+        {
+            ["PolyhedronOperationType"] = 2,
+            ["Description"] = 3,
+            ["FaceId"] = 4,
+            ["Face"] = 5,
+        },
+        DefaultIndex: 3);
+
+    private static void ApplyLayout(ColumnLayout layout, DataGridAutoGeneratingColumnEventArgs e)
     {
         NumericDataGridTextColumn.Apply(e);
 
-        // List of columns to exclude from display - Hide Imperial columns for Metric view
-        var excludedColumns = new[] { "Id", "Name", "CreatedAt", "OSCADMethod", "PointX_IN", "PointY_IN", "PointZ_IN", "Face", "FaceId", "ShapeDimensionsId" };
-
-        if (excludedColumns.Contains(e.PropertyName))
+        if (layout.Excluded.Contains(e.PropertyName))
         {
             e.Cancel = true;
             return;
         }
 
-        // Dictionary for custom headers to make them more user-friendly (Metric - abbreviated)
-        var columnHeaders = new Dictionary<string, string>
-        {
-            { "PointX_MM", "X (mm)" },
-            { "PointY_MM", "Y (mm)" },
-            { "PointZ_MM", "Z (mm)" },
-            { "PolyhedronOperationType", "Apply To" },
-            { "Description", "Description" },
-            { "PointsId", "Point ID" },
-        };
-
-        if (columnHeaders.TryGetValue(e.PropertyName, out var header))
-        {
+        if (layout.Headers.TryGetValue(e.PropertyName, out var header))
             e.Column.Header = header;
-        }
 
-        // Set FontSize to 12 for all columns
         if (e.Column is DataGridTextColumn textColumn)
         {
             textColumn.FontSize = 12;
+            if (e.PropertyName == "PolyhedronOperationType")
+                textColumn.FontWeight = FontWeight.SemiBold;
         }
 
-        int displayIndex = 1; // Start after the action button column (0)
-
-        switch (e.PropertyName)
-        {
-            case "PolyhedronOperationType":
-                e.Column.DisplayIndex = 1;
-                if (e.Column is DataGridTextColumn ptColumn)
-                    ptColumn.FontWeight = FontWeight.SemiBold;
-                break;
-            case "Description":
-                e.Column.DisplayIndex = 2;
-                break;
-            case "PointsId":
-                e.Column.DisplayIndex = 3;
-                break;
-            case "PointX_MM":
-                e.Column.DisplayIndex = 4;
-                break;
-            case "PointY_MM":
-                e.Column.DisplayIndex = 5;
-                break;
-            case "PointZ_MM":
-                e.Column.DisplayIndex = 6;
-                break;
-            default:
-                e.Column.DisplayIndex = displayIndex++;
-                break;
-        }
+        e.Column.DisplayIndex = layout.Order.TryGetValue(e.PropertyName, out var index) ? index : layout.DefaultIndex;
     }
 
-    private void DataGrid_AutoGeneratingColumnPointsImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e)
-    {
-        NumericDataGridTextColumn.Apply(e);
+    // ====== POINTS / FACES DataGrid Methods ======
+    private void DataGrid_AutoGeneratingColumnPoints(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplyLayout(MetricPointsLayout, e);
 
-        // List of columns to exclude from display - Hide Metric columns for Imperial view
-        var excludedColumns = new[] { "Id", "Name", "CreatedAt", "OSCADMethod", "PointX_MM", "PointY_MM", "PointZ_MM", "Face", "FaceId", "ShapeDimensionsId" };
+    private void DataGrid_AutoGeneratingColumnPointsImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplyLayout(ImperialPointsLayout, e);
 
-        if (excludedColumns.Contains(e.PropertyName))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Dictionary for custom headers to make them more user-friendly (Imperial - abbreviated)
-        var columnHeaders = new Dictionary<string, string>
-        {
-            { "PointX_IN", "X (in)" },
-            { "PointY_IN", "Y (in)" },
-            { "PointZ_IN", "Z (in)" },
-            { "PolyhedronOperationType", "Apply To" },
-            { "Description", "Description" },
-            { "PointsId", "Point ID" },
-        };
-
-        if (columnHeaders.TryGetValue(e.PropertyName, out var header))
-        {
-            e.Column.Header = header;
-        }
-
-        // Set FontSize to 12 for all columns
-        if (e.Column is DataGridTextColumn textColumn)
-        {
-            textColumn.FontSize = 12;
-        }
-
-        int displayIndex = 1; // Start after the action button column (0)
-
-        switch (e.PropertyName)
-        {
-            case "PolyhedronOperationType":
-                e.Column.DisplayIndex = 1;
-                if (e.Column is DataGridTextColumn ptColumn)
-                    ptColumn.FontWeight = FontWeight.SemiBold;
-                break;
-            case "Description":
-                e.Column.DisplayIndex = 2;
-                break;
-            case "PointsId":
-                e.Column.DisplayIndex = 3;
-                break;
-            case "PointX_IN":
-                e.Column.DisplayIndex = 4;
-                break;
-            case "PointY_IN":
-                e.Column.DisplayIndex = 5;
-                break;
-            case "PointZ_IN":
-                e.Column.DisplayIndex = 6;
-                break;
-            default:
-                e.Column.DisplayIndex = displayIndex++;
-                break;
-        }
-    }
-
-    // ====== FACES DataGrid Methods ======
-    private void DataGrid_AutoGeneratingColumnFaces(object? sender, DataGridAutoGeneratingColumnEventArgs e)
-    {
-        NumericDataGridTextColumn.Apply(e);
-
-        // List of columns to exclude from display
-        var excludedColumns = new[] { "Id", "CreatedAt", "OSCADMethod", "PointX_MM", "PointX_IN", "PointY_MM", "PointY_IN", "PointZ_MM", "PointZ_IN", "PointsId", "Name","ShapeDimensionsId" };
-
-        if (excludedColumns.Contains(e.PropertyName))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Dictionary for custom headers to make them more user-friendly
-        var columnHeaders = new Dictionary<string, string>
-        {
-            { "Face", "Face Points" },
-            { "FaceId", "Face ID" },
-            { "PolyhedronOperationType", "Apply To" },
-            { "Description", "Description" },
-            { "Name", "Polyhedron Name" },
-        };
-
-        if (columnHeaders.TryGetValue(e.PropertyName, out var header))
-        {
-            e.Column.Header = header;
-        }
-
-        // Set FontSize to 12 for all columns
-        if (e.Column is DataGridTextColumn textColumn)
-        {
-            textColumn.FontSize = 12;
-        }
-
-        int displayIndex = 3; // Start after the fixed columns
-
-        switch (e.PropertyName)
-        {
-            case "PolyhedronOperationType":
-                e.Column.DisplayIndex = 2;
-                if (e.Column is DataGridTextColumn ptColumn)
-                    ptColumn.FontWeight = FontWeight.SemiBold;
-                break;
-            case "Description":
-                e.Column.DisplayIndex = 3;
-                break;
-            case "FaceId":
-                e.Column.DisplayIndex = 4;
-                break;
-            case "Face":
-                e.Column.DisplayIndex = 5;
-                break;
-            default:
-                e.Column.DisplayIndex = displayIndex++;
-                break;
-        }
-    }
+    private void DataGrid_AutoGeneratingColumnFaces(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplyLayout(FacesLayout, e);
 
     // ====== Selection Changed Handlers ======
     private void PointsDataGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -435,184 +272,35 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
         ViewModel.SelectedPolyhedronOperationType = System.Enum.Parse<PolyhedronOperationType>(selected.PolyhedronOperationType, ignoreCase: true);
     }
 
-    // ====== Action Button Columns for Points DataGrids ======
-    private void AddActionButtonColumnToPointsDataGrid()
-    {
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Height = 20,
-                Width = 20,
-                Padding = new Avalonia.Thickness(0),
-                Margin = new Avalonia.Thickness(0)
-            };
+    private static readonly HashSet<string> MetricShapeExcluded =
+        ["Id", "BoxLength_IN", "BoxWidth_IN", "BoxHeight_IN", "SurfaceArea_IN2", "Volume_IN3", "Description", "CreatedAt", "OSCADMethod"];
 
-            button.Click += async (s, e) =>
-            {
-                if (item is PolyhedronDimensions polyhedronItem)
-                    await ViewModel.DeleteSelectedItemAsync(polyhedronItem);
-            };
+    private static readonly HashSet<string> ImperialShapeExcluded =
+        ["Id", "BoxLength_MM", "BoxWidth_MM", "BoxHeight_MM", "SurfaceArea_CM2", "Volume_CM3", "Description", "CreatedAt", "OSCADMethod"];
 
-            return button;
-        });
-
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            MaxWidth = 40,
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            DisplayIndex = 0
-        };
-
-        var pointsDataGrid = this.FindControl<DataGrid>("PointsDataGrid");
-        if (pointsDataGrid != null)
-        {
-            pointsDataGrid.Columns.Add(actionColumn);
-        }
-    }
-
-    private void AddActionButtonColumnToPointsDataGridImperial()
-    {
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Height = 20,
-                Width = 20,
-                Padding = new Avalonia.Thickness(0),
-                Margin = new Avalonia.Thickness(0)
-            };
-
-            button.Click += async (s, e) =>
-            {
-                if (item is PolyhedronDimensions polyhedronItem)
-                    await ViewModel.DeleteSelectedItemAsync(polyhedronItem);
-            };
-
-            return button;
-        });
-
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            MaxWidth = 40,
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            DisplayIndex = 0
-        };
-
-        var pointsDataGridImperial = this.FindControl<DataGrid>("PointsDataGridImperial");
-        if (pointsDataGridImperial != null)
-        {
-            pointsDataGridImperial.Columns.Add(actionColumn);
-        }
-    }
-
-    // ====== Action Button Columns for Faces DataGrid ======
-    private void AddActionButtonColumnToFacesDataGrid()
-    {
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Height = 20,
-                Width = 20,
-                Padding = new Avalonia.Thickness(0),
-                Margin = new Avalonia.Thickness(0)
-            };
-
-            button.Click += async (s, e) =>
-            {
-                if (item is PolyhedronDimensions polyhedronItem)
-                    await ViewModel.DeleteSelectedItemAsync(polyhedronItem);
-            };
-
-            return button;
-        });
-
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            MaxWidth = 40,
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            DisplayIndex = 0
-        };
-
-        var facesDataGrid = this.FindControl<DataGrid>("FacesDataGrid");
-        if (facesDataGrid != null)
-        {
-            facesDataGrid.Columns.Add(actionColumn);
-        }
-    }
-
-    private void DataGrid_AutoGeneratingColumnShapeDimensions(object? sender, DataGridAutoGeneratingColumnEventArgs e)
+    private static void ApplyShapeDimensionsColumn(HashSet<string> excluded, DataGridAutoGeneratingColumnEventArgs e)
     {
         NumericDataGridTextColumn.Apply(e);
 
-        // Set FontSize to 12 for all columns
         if (e.Column is DataGridTextColumn textColumn)
-        {
             textColumn.FontSize = 12;
-        }
 
-        // Hide internal ID columns
-        if (e.PropertyName == "Id")
+        if (excluded.Contains(e.PropertyName))
         {
             e.Cancel = true;
             return;
         }
 
-        // Hide imperial conversion columns in metric view
-        if (e.PropertyName == "BoxLength_IN" || e.PropertyName == "BoxWidth_IN" || e.PropertyName == "BoxHeight_IN" ||
-            e.PropertyName == "SurfaceArea_IN2" || e.PropertyName == "Volume_IN3" || e.PropertyName == "Description" || e.PropertyName == "CreatedAt" || e.PropertyName == "OSCADMethod")
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Format headers
+        // "_IN" is replaced before "_IN2" and "_IN3", so those keep their existing " (in)2" / " (in)3" headers
         if (e.Column.Header is string header)
         {
             e.Column.Header = header
-                .Replace("_MM", " (mm)")
-                .Replace("_CM2", " (cm²)")
-                .Replace("_CM3", " (cm³)")
                 .Replace("_IN", " (in)")
                 .Replace("_IN2", " (in²)")
                 .Replace("_IN3", " (in³)")
+                .Replace("_MM", " (mm)")
+                .Replace("_CM2", " (cm²)")
+                .Replace("_CM3", " (cm³)")
                 .Replace("NumberOfVertices", "Vertices")
                 .Replace("NumberOfFaces", "Faces")
                 .Replace("NumberOfEdges", "Edges")
@@ -624,207 +312,11 @@ public partial class ScadShapeView : UserControl, INotifyPropertyChanged
                 .Replace("Height", "H")
                 .Replace("Box", "b");
         }
-
-        // Add action columns at the end
-        if (e.PropertyName == "OSCADMethod")
-        {
-            e.Cancel = true; // Don't show OSCADMethod as regular column
-            AddViewOscadButtonColumnToShapeDimensionsDataGrid();
-        }
     }
 
-    private void DataGrid_AutoGeneratingColumnShapeDimensionsImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e)
-    {
-        NumericDataGridTextColumn.Apply(e);
+    private void DataGrid_AutoGeneratingColumnShapeDimensions(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplyShapeDimensionsColumn(MetricShapeExcluded, e);
 
-        // Set FontSize to 12 for all columns
-        if (e.Column is DataGridTextColumn textColumn)
-        {
-            textColumn.FontSize = 12;
-        }
-
-        // Hide internal ID columns
-        if (e.PropertyName == "Id")
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Hide metric conversion columns in imperial view
-        if (e.PropertyName == "BoxLength_MM" || e.PropertyName == "BoxWidth_MM" || e.PropertyName == "BoxHeight_MM" ||
-            e.PropertyName == "SurfaceArea_CM2" || e.PropertyName == "Volume_CM3" || e.PropertyName == "Description" || e.PropertyName == "CreatedAt" || e.PropertyName == "OSCADMethod")
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Format headers
-        if (e.Column.Header is string header)
-        {
-            e.Column.Header = header
-                .Replace("_IN", " (in)")
-                .Replace("_IN2", " (in²)")
-                .Replace("_IN3", " (in³)")
-                .Replace("_MM", " (mm)")
-                .Replace("_CM2", " (cm²)")
-                .Replace("_CM3", " (cm³)")
-                .Replace("NumberOfVertices", "Vertices")
-                .Replace("NumberOfFaces", "Faces")
-                .Replace("NumberOfEdges", "Edges")
-                .Replace("CreatedAt", "Created")
-                .Replace("Volume","V")
-                .Replace("SurfaceArea", "A")
-                .Replace("Length", "L")
-                .Replace("Width", "W")
-                .Replace("Height","H")
-                .Replace("Box","b");
-        }
-
-        // Add action columns at the end
-        if (e.PropertyName == "OSCADMethod")
-        {
-            e.Cancel = true; // Don't show OSCADMethod as regular column
-            AddViewOscadButtonColumnToShapeDimensionsDataGridImperial();
-        }
-    }
-
-    private void AddViewOscadButtonColumnToShapeDimensionsDataGrid()
-    {
-        var cardForeground = GetBrushResource("CardForeground");
-
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "Actions",
-            CellTemplate = new FuncDataTemplate<ShapeDimensions>((value, _) =>
-            {
-                var stackPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-
-                // View OSCAD button
-                var viewButton = new Button
-                {
-                    Width = 32,
-                    MinWidth = 32,
-                    MaxWidth = 32,
-                    MaxHeight = 32,
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = cardForeground,
-                    Content = new PathIcon
-                    {
-                        Width = 16,
-                        Height = 16,
-                        Data = Geometry.Parse("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"),
-                        Foreground = cardForeground
-                    }
-                };
-                viewButton.Click += (s, e) =>
-                {
-                    if (ViewModel is ScadShapeViewModel viewModel)
-                    {
-                        viewModel.ShowShapeOSCADMethod(value);
-                    }
-                };
-
-                // Delete button
-                var deleteButton = new Button
-                {
-                    Width = 32,
-                    MinWidth = 32,
-                    MaxWidth = 32,
-                    MaxHeight = 32,
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = cardForeground,
-                    Content = new PathIcon
-                    {
-                        Width = 16,
-                        Height = 16,
-                        Data = Geometry.Parse("M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"),
-                        Foreground = cardForeground
-                    }
-                };
-                deleteButton.Click += async (s, e) =>
-                {
-                    if (ViewModel is ScadShapeViewModel viewModel)
-                    {
-                        await viewModel.DeleteShapeAsync(value);
-                    }
-                };
-
-                stackPanel.Children.Add(viewButton);
-                stackPanel.Children.Add(deleteButton);
-                return stackPanel;
-            })
-        };
-
-        ShapeDimensionsDataGrid.Columns.Add(actionColumn);
-    }
-
-    private void AddViewOscadButtonColumnToShapeDimensionsDataGridImperial()
-    {
-        var cardForeground = GetBrushResource("CardForeground");
-
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "Actions",
-            CellTemplate = new FuncDataTemplate<ShapeDimensions>((value, _) =>
-            {
-                var stackPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-
-                // View OSCAD button
-                var viewButton = new Button
-                {
-                    Width = 32,
-                    MinWidth = 32,
-                    MaxWidth = 32,
-                    MaxHeight = 32,
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = cardForeground,
-                    Content = new PathIcon
-                    {
-                        Width = 16,
-                        Height = 16,
-                        Data = Geometry.Parse("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"),
-                        Foreground = cardForeground
-                    }
-                };
-                viewButton.Click += (s, e) =>
-                {
-                    if (ViewModel is ScadShapeViewModel viewModel)
-                    {
-                        viewModel.ShowShapeOSCADMethod(value);
-                    }
-                };
-
-                // Delete button
-                var deleteButton = new Button
-                {
-                    Width = 32,
-                    MinWidth = 32,
-                    MaxWidth = 32,
-                    MaxHeight = 32,
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = cardForeground,
-                    Content = new PathIcon
-                    {
-                        Width = 16,
-                        Height = 16,
-                        Data = Geometry.Parse("M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"),
-                        Foreground = cardForeground
-                    }
-                };
-                deleteButton.Click += async (s, e) =>
-                {
-                    if (ViewModel is ScadShapeViewModel viewModel)
-                    {
-                        await viewModel.DeleteShapeAsync(value);
-                    }
-                };
-
-                stackPanel.Children.Add(viewButton);
-                stackPanel.Children.Add(deleteButton);
-                return stackPanel;
-            })
-        };
-
-        ShapeDimensionsDataGridImperial.Columns.Add(actionColumn);
-    }
+    private void DataGrid_AutoGeneratingColumnShapeDimensionsImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplyShapeDimensionsColumn(ImperialShapeExcluded, e);
 }

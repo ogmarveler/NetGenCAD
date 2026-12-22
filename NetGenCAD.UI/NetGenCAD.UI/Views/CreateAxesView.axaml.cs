@@ -37,7 +37,6 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
     {
         InitializeComponent();
         DataContext = App.Services!.GetRequiredService<CreateAxesViewModel>();
-        // ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         // Wait for the control to be attached to the visual tree to access the parent window
         this.AttachedToVisualTree += CreateAxesView_AttachedToVisualTree;
@@ -46,26 +45,15 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         SetDataGridWidths();
 
         // Subscribe to Loaded events to add button columns after ItemsSource is bound
-        var metricDataGrid = this.FindControl<DataGrid>("AxesListMetric");
-        var imperialDataGrid = this.FindControl<DataGrid>("AxesListImperial");
-
-        if (metricDataGrid != null)
-        {
-            metricDataGrid.Loaded += MetricDataGrid_Loaded;
-        }
-
-        if (imperialDataGrid != null)
-        {
-            imperialDataGrid.Loaded += ImperialDataGrid_Loaded;
-        }
+        AxesListMetric.Loaded += MetricDataGrid_Loaded;
+        AxesListImperial.Loaded += ImperialDataGrid_Loaded;
     }
 
     private void MetricDataGrid_Loaded(object? sender, RoutedEventArgs e)
     {
         if (sender is DataGrid dataGrid && !_metricButtonColumnAdded)
         {
-            AddActionButtonColumnToAxesDataGrid(dataGrid);
-            AddButtonColumn(dataGrid);
+            AddButtonColumns(dataGrid);
             _metricButtonColumnAdded = true;
         }
     }
@@ -74,64 +62,19 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
     {
         if (sender is DataGrid dataGrid && !_imperialButtonColumnAdded)
         {
-            AddActionButtonColumnToAxesDataGrid(dataGrid);
-            AddButtonColumn(dataGrid);
+            AddButtonColumns(dataGrid);
             _imperialButtonColumnAdded = true;
         }
     }
 
-    private void AddButtonColumn(DataGrid dataGrid)
+    private void AddButtonColumns(DataGrid dataGrid)
     {
-        /* Check if we haven't already added it (to prevent duplicates)
-        if (dataGrid.Columns.Any(c => c.Header?.ToString() == ""))
-            return;*/
-
-        // Create the button column with template
-        var buttonTemplate = new FuncDataTemplate<Axis.Scad.Models.GeneratedModule>((module, _) =>
+        dataGrid.Columns.Insert(0, DataGridButtonColumns.Delete<GeneratedModule>(m => ViewModel.DeleteAxisAsync(m), wide: true));
+        dataGrid.Columns.Add(DataGridButtonColumns.View<GeneratedModule>(m =>
         {
-            var button = new Button
-            {
-                // Use PathIcon with document/clipboard geometry
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M17,11H7V9H17V11M15,15H7V13H15V15Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Padding = new Thickness(4),
-                MinWidth = 40,
-                Height = 28
-            };
-
-            button.Click += (s, e) =>
-            {
-                if (module?.CallingMethod != null)
-                {
-                    ShowCallingMethodModal(module);
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",  // Column header - empty for icon only
-            Width = new DataGridLength(40),
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,  // Disable sorting if not needed
-            CanUserResize = false,  // Disable resizing if not needed
-            DisplayIndex = 1 // Always first column after trash bin icon
-        };
-
-        // Insert at the beginning after the trash bin icon
-        dataGrid.Columns.Add(actionColumn);
+            if (m.CallingMethod != null)
+                ShowCallingMethodModal(m);
+        }));
     }
 
     private void ShowCallingMethodModal(GeneratedModule? module)
@@ -157,37 +100,21 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
 
     private void SetDataGridWidths()
     {
-        // Find the DataGrids by name (from XAML)
-        var metricDataGrid = this.FindControl<DataGrid>("AxesListMetric");
-        var imperialDataGrid = this.FindControl<DataGrid>("AxesListImperial");
-
-        if (metricDataGrid != null)
+        foreach (var grid in new[] { AxesListMetric, AxesListImperial })
         {
-            metricDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-            metricDataGrid.MinWidth = 960;
-        }
-
-        if (imperialDataGrid != null)
-        {
-            imperialDataGrid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-            imperialDataGrid.MinWidth = 960;
+            grid.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            grid.MinWidth = 960;
         }
     }
 
     private void CreateAxesView_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         _parentWindow = this.FindAncestorOfType<Window>();
 
         if (_parentWindow != null)
         {
             _clientSizeObserver = _parentWindow.GetObservable(Window.ClientSizeProperty)
-                .Subscribe(size =>
-                {
-                    Console.WriteLine($"Window Width: {size.Width}");
-                    AdjustLayoutBasedOnWindowWidth(size.Width);
-                });
+                .Subscribe(size => AdjustLayoutBasedOnWindowWidth(size.Width));
 
             AdjustLayoutBasedOnWindowWidth(_parentWindow.ClientSize.Width);
         }
@@ -235,22 +162,6 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         {
             AdjustLayoutForWideScreen();
         }
-    }
-
-    // Optional: Adjust width based on window size
-    private void AdjustDataGridWidthBasedOnWindow(double windowWidth)
-    {
-        var metricDataGrid = this.FindControl<DataGrid>("AxesListMetric");
-        var imperialDataGrid = this.FindControl<DataGrid>("AxesListImperial");
-
-        // Responsive width based on window size
-        double dataGridWidth = windowWidth < 1400 ? 600 : 960;
-
-        if (metricDataGrid != null)
-            metricDataGrid.Width = dataGridWidth;
-
-        if (imperialDataGrid != null)
-            imperialDataGrid.Width = dataGridWidth;
     }
 
     private async void CreateCustomAxis(object? sender, RoutedEventArgs e) => await ViewModel.CreateCustomAxisAsync();
@@ -326,61 +237,6 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         {
             await ViewModel.DeleteAxisAsync(selectedItem);
         }
-    }
-
-    // New method to add the button column
-    private void AddActionButtonColumnToAxesDataGrid(DataGrid dataGrid)
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<Axis.Scad.Models.GeneratedModule>((item, _) =>
-        {
-            var button = new Button
-            {
-                // Replace text content with an icon
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),  // Trash bin icon path
-                    Width = 15,  // Adjust size to fit the small button
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Padding = new Thickness(4),
-                MinWidth = 40,
-                Height = 28
-            };
-
-            // Handle the button click (replace with your logic)
-            button.Click += async (s, e) =>
-            {
-                if (item is GeneratedModule)
-                {
-                    // Example: Call a ViewModel method or perform an action
-                    // For instance, populate fields or delete the item
-                    await ViewModel.DeleteAxisAsync(item);
-                    // Or open an edit dialog, etc.
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",  // Column header - empty for icon only
-            Width = new DataGridLength(40),
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,  // Disable sorting if not needed
-            CanUserResize = false,  // Disable resizing if not needed
-            DisplayIndex = 0 // Always first column
-        };
-
-        // Add the column to the DataGrid
-        dataGrid.Columns.Insert(0, actionColumn);
     }
 
     /// <summary>
@@ -550,48 +406,24 @@ public partial class CreateAxesView : UserControl, INotifyPropertyChanged
         }
     }
 
-    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(CreateAxesViewModel.SelectedAxis))
-            Dispatcher.UIThread.Post(() => Console.WriteLine($"SelectedAxis changed: {ViewModel.SelectedAxis}"));
-    }
-
     private void AdjustLayoutForNarrowScreen()
     {
-        var metricAxisGrid = this.FindControl<ScrollViewer>("MetricAxisGrid");
-        if (metricAxisGrid != null)
-        {
-            Grid.SetRow(metricAxisGrid, 2);
-            Grid.SetColumn(metricAxisGrid, 0);
-            Grid.SetRowSpan(metricAxisGrid, 1);
-            Grid.SetColumnSpan(metricAxisGrid, 2);
-        }
-
-        var imperialAxisGrid = this.FindControl<ScrollViewer>("ImperialAxisGrid");
-        if (imperialAxisGrid != null)
-        {
-            Grid.SetRow(imperialAxisGrid, 3);
-            Grid.SetColumn(imperialAxisGrid, 0);
-            Grid.SetRowSpan(imperialAxisGrid, 1);
-            Grid.SetColumnSpan(imperialAxisGrid, 2);
-        }
+        Grid.SetRow(MetricAxisGrid, 2);
+        Grid.SetColumn(MetricAxisGrid, 0);
+        Grid.SetRowSpan(MetricAxisGrid, 1);
+        Grid.SetColumnSpan(MetricAxisGrid, 2);
     }
 
     private void AdjustLayoutForWideScreen()
     {
-        var metricAxisGrid = this.FindControl<ScrollViewer>("MetricAxisGrid");
-        if (metricAxisGrid != null)
-        {
-            Grid.SetRow(metricAxisGrid, 0);
-            Grid.SetColumn(metricAxisGrid, 1);
-            Grid.SetRowSpan(metricAxisGrid, 1);
-            Grid.SetColumnSpan(metricAxisGrid, 2);
-        }
+        Grid.SetRow(MetricAxisGrid, 0);
+        Grid.SetColumn(MetricAxisGrid, 1);
+        Grid.SetRowSpan(MetricAxisGrid, 1);
+        Grid.SetColumnSpan(MetricAxisGrid, 2);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         base.OnDetachedFromVisualTree(e);
         _clientSizeObserver?.Dispose();
         _clientSizeObserver = null;

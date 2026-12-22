@@ -8,8 +8,9 @@
 		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 		<PublishSingleFile>true</PublishSingleFile>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
 		<PublishTrimmed>true</PublishTrimmed>
-		<TrimMode>copyused</TrimMode>
+		<TrimMode>link</TrimMode>
 		<Nullable>enable</Nullable>
 		<DebuggerSupport>false</DebuggerSupport>
 		<!-- Remove debugger support -->
@@ -20,45 +21,61 @@
 		<InvariantGlobalization>false</InvariantGlobalization>
 		<!-- If no localization needed, reduces size -->
 		<MetadataUpdaterSupport>false</MetadataUpdaterSupport>
-		<Platforms>x64;ARM64</Platforms>
-		<!-- No hot reload in production -->
+		<UseOptimizedPublish>true</UseOptimizedPublish>
+		<!-- Add to all projects/libraries in use, to ensure AOT compatibility -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<Platforms>x64</Platforms>
+		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+		<OptimizationPreference>Speed</OptimizationPreference>
+		<RuntimeIdentifier>linux-x64</RuntimeIdentifier>
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<PlatformTarget>AnyCPU</PlatformTarget>
+		<PlatformTarget>x64</PlatformTarget>
 		<SignAssembly>True</SignAssembly>
 		<SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
 		<StartupObject>NetGenCAD.Program</StartupObject>
-		<PublishAot>True</PublishAot>
+		<RootNamespace>NetGenCAD</RootNamespace>
+		<PublishAot>False</PublishAot>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Platform)'=='ARM64'">
+		<RuntimeIdentifier>linux-arm64</RuntimeIdentifier>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Platform)'=='x64'">
+		<RuntimeIdentifier>linux-x64</RuntimeIdentifier>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-	  <Optimize>True</Optimize>
-	  <IsPublishable>True</IsPublishable>
-	  <DebugType>none</DebugType>
+		<Optimize>True</Optimize>
+		<IsPublishable>True</IsPublishable>
+		<DebugType>none</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-	  <Optimize>True</Optimize>
-	  <IsPublishable>True</IsPublishable>
-	  <DebugType>none</DebugType>
+		<Optimize>True</Optimize>
+		<IsPublishable>True</IsPublishable>
+		<DebugType>none</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-	  <IsPublishable>True</IsPublishable>
-	  <DebugType>none</DebugType>
+		<IsPublishable>True</IsPublishable>
+		<DebugType>none</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-	  <IsPublishable>True</IsPublishable>
-	  <DebugType>none</DebugType>
+		<IsPublishable>True</IsPublishable>
+		<DebugType>none</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Label="Avalonia">
 		<AvaloniaUseCompiledBindingsByDefault>True</AvaloniaUseCompiledBindingsByDefault>
 		<ApplicationIcon>logo.ico</ApplicationIcon>
-		<PackageIcon>logo.png</PackageIcon>
+		<PackageIcon>logo-large.png</PackageIcon>
 		<RunPostBuildEvent>OnOutputUpdated</RunPostBuildEvent>
+		<AvaloniaXamlIlDebuggerLaunch>False</AvaloniaXamlIlDebuggerLaunch>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)'=='Release'">
@@ -67,26 +84,43 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<AvaloniaResource Include="logo-large.png" />
-		<AvaloniaResource Include="logo.png" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Avalonia" Version="12.2.0" />
-		<PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
-		<PackageReference Include="Avalonia.LinuxFramebuffer" Version="12.2.0" />
-		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
+		<PackageReference Include="Avalonia" Version="12.2.2" />
+		<PackageReference Include="Avalonia.LinuxFramebuffer" Version="12.2.2" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
 		<PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\NetGenCAD.UI\NetGenCAD.UI.csproj" />
+		<ProjectReference Include="..\NetGenCAD.UI\NetGenCAD.UI.csproj" />
+		<EmbeddedResource Include="..\NetGenCAD.UI\Data\netgencad.db" LogicalName="NetGenCAD.DatabaseSeed" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<TrimmerRootAssembly Include="NetGenCAD.UI" />
 		<TrimmerRootAssembly Include="ReactiveUI" />
-		<TrimmerRootAssembly Include="Avalonia.LinuxFramebuffer" />
+		<TrimmerRootAssembly Include="ReactiveUI.Binding" />
+		<TrimmerRootAssembly Include="ReactiveUI.Binding.Avalonia" />
+		<TrimmerRootAssembly Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
 	</ItemGroup>
+
+	<Target Name="ExcludeDatabaseSeedFromPublish" AfterTargets="ComputeFilesToPublish">
+		<ItemGroup>
+			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'netgencad.db'" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="KeepScadFilesOutsideBundle" BeforeTargets="_ComputeFilesToBundle">
+		<ItemGroup>
+			<ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('Scad/'))">
+				<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+			</ResolvedFileToPublish>
+		</ItemGroup>
+	</Target>
+
+	<Target Name="BuildDebPackage" AfterTargets="Publish" Condition="'$(BuildDebPackage)' == 'true'">
+		<Error Condition="!$([MSBuild]::IsOSPlatform('Linux'))" Text="Debian packaging must run on Linux." />
+		<Error Condition="'$(RuntimeIdentifier)' != 'linux-x64'" Text="Debian packaging requires the linux-x64 runtime identifier." />
+		<Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="bash &quot;$(MSBuildProjectDirectory)/Packaging/build-deb.sh&quot; &quot;$(PublishDir)&quot; &quot;$(Version)&quot;" />
+	</Target>
 
 </Project>

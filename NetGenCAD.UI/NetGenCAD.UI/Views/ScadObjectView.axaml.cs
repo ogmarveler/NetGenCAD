@@ -43,476 +43,54 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
         // Wait for the control to be attached to the visual tree to access the parent window
         this.AttachedToVisualTree += ScadObjectView_AttachedToVisualTree;
         // Add columns after the control is attached (application is initialized)
-        AddActionButtonColumnToSolidDataGrid();
-        AddViewButtonColumnToSolidDataGrid();
-        AddActionButtonColumnToSolidDataGridImperial();
-        AddViewButtonColumnToSolidDataGridImperial();
-        AddActionButtonColumnToModuleDataGrid();
-        AddViewButtonColumnToModuleDataGrid();
-        AddSolidCountColumnToModuleDataGrid();
-    } 
+        foreach (var solidGrid in new[] { SolidDataGrid, SolidDataGridImperial })
+        {
+            solidGrid.Columns.Add(DataGridButtonColumns.Delete<SolidDimensions>(s => ViewModel.DeleteSelectedItemAsync(s), tag: 0));
+            solidGrid.Columns.Add(DataGridButtonColumns.View<SolidDimensions>(s => ViewModel.ShowOSCADSolidMethod(s), tag: 1));
+        }
+        ModulesDataGrid.Columns.Add(DataGridButtonColumns.Delete<ModuleDimensions>(m => ViewModel.DeleteSelectedItemAsync(m)));
+        ModulesDataGrid.Columns.Add(DataGridButtonColumns.View<ModuleDimensions>(m => ViewModel.ShowOSCADModuleMethod(m)));
+        AddSolidCountColumnsToModuleDataGrid();
+    }
 
-    private void AddSolidCountColumnToModuleDataGrid()
+    // Header, matching solid types (empty = every solid) for each module count column
+    private static readonly (string Header, string[] SolidTypes)[] ModuleCountColumns =
+    [
+        ("Ball", ["Sphere"]),
+        ("Cube", ["Round Cube", "Cube"]),
+        ("Cyli", ["Round Cylinder", "Cylinder"]),
+        ("Poly", ["Polyhedron"]),
+        ("Surf", ["Surface"]),
+        ("Text", ["Text"]),
+        ("All", [])
+    ];
+
+    private static TextBlock CreateCenteredText(string text) => new()
     {
-        FuncDataTemplate<object> CreateCountTemplate(Func<ModuleDimensions, int> getCount) =>
-            new((item, _) => new TextBlock
+        Text = text,
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        Margin = new Avalonia.Thickness(0),
+        Padding = new Avalonia.Thickness(0),
+        FontSize = 12
+    };
+
+    private void AddSolidCountColumnsToModuleDataGrid()
+    {
+        var displayIndex = 5;
+        foreach (var (header, solidTypes) in ModuleCountColumns)
+        {
+            ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
             {
-                Text = (item is ModuleDimensions module ? getCount(module) : 0).ToString(),
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12
+                HeaderTemplate = new FuncDataTemplate<object>((_, _) => CreateCenteredText(header)),
+                CellTemplate = new FuncDataTemplate<object>((item, _) => CreateCenteredText(
+                    (item is ModuleDimensions module
+                        ? ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && (solidTypes.Length == 0 || solidTypes.Contains(s.SolidType)))
+                        : 0).ToString())),
+                CanUserSort = false,
+                DisplayIndex = displayIndex++
             });
-
-        var sphereTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && s.SolidType == "Sphere"));
-        var cubeTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && (s.SolidType == "Round Cube" || s.SolidType == "Cube")));
-        var cylinderTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && (s.SolidType == "Round Cylinder" || s.SolidType == "Cylinder")));
-        var shapeTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && s.SolidType == "Polyhedron"));
-        var surfaceTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && s.SolidType == "Surface"));
-        var textTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id && s.SolidType == "Text"));
-        var totalTemplate = CreateCountTemplate(module =>
-            ViewModel.SolidDimensions.Count(s => s.ModuleDimensionsId == module.Id));  // Total count of all solid types for the module
-
-
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Ball",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = sphereTemplate,
-            CanUserSort = false,
-            DisplayIndex = 5
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Cube",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = cubeTemplate,
-            CanUserSort = false,
-            DisplayIndex = 6
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Cyli",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = cylinderTemplate,
-            CanUserSort = false,
-            DisplayIndex = 7
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Poly",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = shapeTemplate,
-            CanUserSort = false,
-            DisplayIndex = 8
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Surf",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = surfaceTemplate,
-            CanUserSort = false,
-            DisplayIndex = 9
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "Text",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = textTemplate,
-            CanUserSort = false,
-            DisplayIndex = 10
-        });
-        ModulesDataGrid.Columns.Add(new DataGridTemplateColumn
-        {
-            HeaderTemplate = new FuncDataTemplate<object>(
-            (item, ns) => new TextBlock
-            {
-                Text = "All",
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Margin = new Avalonia.Thickness(0), // Reduced Margin
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                FontSize = 12,
-            }),
-            CellTemplate = totalTemplate,
-            CanUserSort = false,
-            DisplayIndex = 11
-        });
-    }
-
-    // New method to add the view button column with clipboard icon
-    private void AddViewButtonColumnToModuleDataGrid()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Use PathIcon with document/clipboard geometry
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M17,11H7V9H17V11M15,15H7V13H15V15Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Padding = new Thickness(4),
-                MinWidth = 40,
-                Height = 28
-            };
-
-            // Handle the button click
-            button.Click += (s, e) =>
-            {
-                if (item is ModuleDimensions moduleItem)
-                {
-                    ViewModel.ShowOSCADModuleMethod(moduleItem);
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var viewColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            Width = new DataGridLength(40),
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            DisplayIndex = 1 // Second column, after trash bin
-        };
-
-        // Add the column to the DataGrid
-        ModulesDataGrid.Columns.Add(viewColumn);
-    }
-
-    private void AddViewButtonColumnToSolidDataGrid()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Use PathIcon with document/clipboard geometry
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M17,11H7V9H17V11M15,15H7V13H15V15Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Padding = new Thickness(4),
-                MinWidth = 40,
-                Height = 28
-            };
-
-            // Handle the button click
-            button.Click += (s, e) =>
-            {
-                if (item is Designer.Repositories.SolidDimensions solidItem)
-                {
-                    ViewModel.ShowOSCADSolidMethod(solidItem);
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var viewColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            Width = new DataGridLength(40),
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            Tag = 1,
-            DisplayIndex = 1 // Second column, after trash bin
-        };
-
-        // Add the column to the DataGrid
-        SolidDataGrid.Columns.Add(viewColumn);
-    }
-
-    private void AddViewButtonColumnToSolidDataGridImperial()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Use PathIcon with document/clipboard geometry
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M17,11H7V9H17V11M15,15H7V13H15V15Z"),
-                    Width = 15,
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Padding = new Thickness(4),
-                MinWidth = 40,
-                Height = 28
-            };
-
-            // Handle the button click
-            button.Click += (s, e) =>
-            {
-                if (item is Designer.Repositories.SolidDimensions solidItem)
-                {
-                    ViewModel.ShowOSCADSolidMethod(solidItem);
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var viewColumn = new DataGridTemplateColumn
-        {
-            Header = "",
-            Width = new DataGridLength(40),
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,
-            CanUserResize = false,
-            Tag = 1,
-            DisplayIndex = 1 // Second column, after trash bin
-        };
-
-        // Add the column to the DataGrid
-        SolidDataGridImperial.Columns.Add(viewColumn);
-    }
-
-    // New method to add the trash bin button column to Module DataGrid
-    private void AddActionButtonColumnToModuleDataGrid()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Replace text content with an icon
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),  // Trash bin icon path
-                    Width = 15,  // Adjust size to fit the small button
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                Height = 20,  // Smaller height to reduce row height
-                Width = 20,  // Fixed width to prevent stretching, matching height for square shape
-                FontSize = 10,  // Smaller font
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                Margin = new Avalonia.Thickness(0)  // Reduced margin
-            };
-
-            // Handle the button click
-            button.Click += async (s, e) =>
-            {
-                if (item is ModuleDimensions moduleItem)
-                {
-                    await ViewModel.DeleteSelectedItemAsync(moduleItem);
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",  // Column header
-            MaxWidth = 40,  // Limit max width to prevent excessive stretching
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,  // Disable sorting if not needed
-            CanUserResize = false,  // Disable resizing if not needed
-            DisplayIndex = 0 // Always first column
-        };
-
-        // Add the column to the DataGrid
-        ModulesDataGrid.Columns.Add(actionColumn);
-    }
-
-    // New method to add the button column
-    private void AddActionButtonColumnToSolidDataGrid()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Replace text content with an icon
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),  // Trash bin icon path
-                    Width = 15,  // Adjust size to fit the small button
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                Background = Brushes.Transparent,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Height = 20,
-                Width = 20,  // Fixed width to prevent stretching, matching height for square shape
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                Margin = new Avalonia.Thickness(0)  // Reduced margin
-            };
-
-            // Handle the button click (replace with your logic)
-            button.Click += async (s, e) =>
-            {
-                if (item is SolidDimensions solidItem)
-                {
-                    // Example: Call a ViewModel method or perform an action
-                    // For instance, populate fields or delete the item
-                    await ViewModel.DeleteSelectedItemAsync(solidItem);
-                    // Or open an edit dialog, etc.
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",  // Column header - empty for icon only
-            MaxWidth = 40,  // Limit max width to prevent excessive stretching
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,  // Disable sorting if not needed
-            CanUserResize = false,  // Disable resizing if not needed
-            Tag = 0,
-            DisplayIndex = 0 // Always first column
-        };
-
-        // Add the column to the DataGrid
-        SolidDataGrid.Columns.Add(actionColumn);
-    }
-
-    // New method to add the button column
-    private void AddActionButtonColumnToSolidDataGridImperial()
-    {
-        // Define the cell template with a button
-        var buttonTemplate = new FuncDataTemplate<object>((item, scope) =>
-        {
-            var button = new Button
-            {
-                // Replace text content with an icon
-                Content = new PathIcon
-                {
-                    Data = Geometry.Parse("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),  // Trash bin icon path
-                    Width = 15,  // Adjust size to fit the small button
-                    Height = 15
-                },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,  // Align to the right
-                Background = Brushes.Transparent,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Height = 20,  // Smaller height to reduce row height
-                Width = 20,  // Fixed width to prevent stretching, matching height for square shape
-                FontSize = 10,  // Smaller font
-                Padding = new Avalonia.Thickness(0),  // Reduced padding
-                Margin = new Avalonia.Thickness(0)  // Reduced margin
-            };
-
-
-            // Handle the button click (replace with your logic)
-            button.Click += async (s, e) =>
-            {
-                if (item is SolidDimensions solidItem)
-                {
-                    // Example: Call a ViewModel method or perform an action
-                    // For instance, populate fields or delete the item
-                    await ViewModel.DeleteSelectedItemAsync(solidItem);
-                    // Or open an edit dialog, etc.
-                }
-            };
-
-            return button;
-        });
-
-        // Create the template column
-        var actionColumn = new DataGridTemplateColumn
-        {
-            Header = "",  // Column header - empty for icon only
-            MaxWidth = 40,  // Limit max width to prevent excessive stretching
-            CellTemplate = buttonTemplate,
-            CanUserSort = false,  // Disable sorting if not needed
-            CanUserResize = false,  // Disable resizing if not needed
-            Tag = 0,
-            DisplayIndex = 0 // Always first column
-        };
-
-        // Add the column to the DataGrid
-        SolidDataGridImperial.Columns.Add(actionColumn);
+        }
     }
 
     private void ScadObjectView_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -526,13 +104,8 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
             _clientSizeObserver = _parentWindow.GetObservable(Window.ClientSizeProperty)
                 .Subscribe(size =>
                 {
-                    Console.WriteLine($"Window Width: {size.Width}");
-                    Console.WriteLine($"Window Height: {size.Height}");
                     AdjustLayoutBasedOnWindowWidth(size.Width);
-
-                    // Calculate DataGrid MaxHeight (use 95% of available height)
-                    double dataGridMaxHeight = size.Height * 0.93;
-                    SetDataGridMaxHeight(dataGridMaxHeight);
+                    SetDataGridMaxHeight(size.Height * 0.93);
                 });
 
             // Set initial layout based on current window width
@@ -542,20 +115,10 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
 
     private void SetDataGridMaxHeight(double maxHeight)
     {
-        // Find the DataGrids and set their MaxHeight
-        var solidDataGrid = this.FindControl<DataGrid>("SolidDataGrid");
-        var solidDataGridImperial = this.FindControl<DataGrid>("SolidDataGridImperial");
-        var modulesDataGrid = this.FindControl<DataGrid>("ModulesDataGrid");
-
-        if (solidDataGrid != null)
-            solidDataGrid.MaxHeight = maxHeight;
-
-        if (solidDataGridImperial != null)
-            solidDataGridImperial.MaxHeight = maxHeight;
-
-        // Set ModulesDataGrid MaxHeight to 62% of SolidDataGrid (62% of window height)
-        if (modulesDataGrid != null)
-            modulesDataGrid.MaxHeight = maxHeight * 0.62;
+        SolidDataGrid.MaxHeight = maxHeight;
+        SolidDataGridImperial.MaxHeight = maxHeight;
+        // Modules grid is 62% of the solid grids
+        ModulesDataGrid.MaxHeight = maxHeight * 0.62;
     }
 
     // Minimum window width (DIPs) at which an optional column is shown. Columns not listed are always shown
@@ -608,80 +171,81 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
         }
     }
 
-    private void DataGrid_AutoGeneratingColumnObject(object? sender, DataGridAutoGeneratingColumnEventArgs e)
+    // Columns hidden in both unit views, and the per-unit columns (suffix _MM or _IN) with their header labels
+    private static readonly string[] CommonExcludedSolidColumns =
+    [
+        "Id", "ModuleDimensionsId", "OpenSCAD_DecimalPlaces", "CreatedAt", "Resolution", "OSCADMethod", "AxisDimensionsId", "AxisOSCADMethod",
+        "Round_r_MM", "Round_r_IN", "Round_h_MM", "Round_h_IN", "ModuleName", "Material", "Name", "Volume_IN3", "Volume_CM3",
+        "SurfaceInvert", "SurfaceCenter", "SurfaceFilePath", "Alpha", "ScaleX", "ScaleY", "ScaleZ", "FontStyle", "ModuleFile", "ObjectDimensionsId"
+    ];
+
+    private static readonly (string Name, string Label)[] UnitSolidColumns =
+    [
+        ("Length", "L"), ("Width", "W"), ("Height", "H"), ("Thickness", "T"), ("Radius", "R"), ("Radius1", "R1"), ("Radius2", "R2"),
+        ("CylinderHeight", "Cyl H"), ("XOffset", "X"), ("YOffset", "Y"), ("ZOffset", "Z")
+    ];
+
+    private static readonly HashSet<string> MetricExcludedSolidColumns = BuildExcludedSolidColumns("_IN");
+    private static readonly HashSet<string> ImperialExcludedSolidColumns = BuildExcludedSolidColumns("_MM");
+    private static readonly Dictionary<string, string> MetricSolidHeaders = BuildSolidHeaders("_MM", "mm");
+    private static readonly Dictionary<string, string> ImperialSolidHeaders = BuildSolidHeaders("_IN", "in");
+
+    private static HashSet<string> BuildExcludedSolidColumns(string hiddenUnitSuffix)
     {
-        NumericDataGridTextColumn.Apply(e);
+        var excluded = new HashSet<string>(CommonExcludedSolidColumns);
+        foreach (var (name, _) in UnitSolidColumns)
+            excluded.Add(name + hiddenUnitSuffix);
+        return excluded;
+    }
 
-        // List of columns to exclude from display - Hide Imperial columns for Metric view
-        string[] excludedColumns = new[] { "Id", "ModuleDimensionsId", "OpenSCAD_DecimalPlaces", "CreatedAt", "Resolution", "OSCADMethod", "AxisDimensionsId", "AxisOSCADMethod", "Round_r_MM", "Round_r_IN", "Round_h_MM", "Round_h_IN", "ModuleName",
-            "Length_IN", "Width_IN", "Height_IN", "Thickness_IN", "XOffset_IN", "YOffset_IN", "ZOffset_IN", "Material", "Radius_IN", "Radius1_IN", "Radius2_IN", "CylinderHeight_IN", "Name", "Volume_IN3", "Name", "Volume_CM3", "SurfaceInvert", "SurfaceCenter", "SurfaceFilePath", "Alpha", "ScaleX", "ScaleY", "ScaleZ", "FontStyle", "ModuleFile", "ObjectDimensionsId"  };
-
-        if (excludedColumns.Contains(e.PropertyName))
+    private static Dictionary<string, string> BuildSolidHeaders(string unitSuffix, string unit)
+    {
+        var headers = new Dictionary<string, string>
         {
-            e.Cancel = true;
-            return;
-        }
-
-        if (ShouldExcludePropertyWithAllZeros(e.PropertyName))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Dictionary for custom headers to make them more user-friendly (Metric - abbreviated)
-        var columnHeaders = new Dictionary<string, string>
-        {
-            { "Length_MM", "L (mm)" },
-            { "Width_MM", "W (mm)" },
-            { "Height_MM", "H (mm)" },
-            { "Thickness_MM", "T (mm)" },
-            { "Radius_MM", "R (mm)" },
-            { "Radius1_MM", "R1 (mm)" },
-            { "Radius2_MM", "R2 (mm)" },
-            { "CylinderHeight_MM", "Cyl H (mm)" },
-            { "XOffset_MM", "X (mm)" },
-            { "YOffset_MM", "Y (mm)" },
-            { "ZOffset_MM", "Z (mm)" },
             { "SolidType", "Solid Type" },
             { "XRotate", "X°" },
             { "YRotate", "Y°" },
             { "ZRotate", "Z°" },
             { "OperationType", "Apply To" },
             { "Description", "Description" },
-            { "ModuleName", "Module Name" },
             { "ModuleColor", "Color" },
-            { "Volume_CM3", "V (cm³)" },
             { "Layer", "L" },
-            { "ScaleX", "scX" },
-            { "ScaleY", "scY" },
-            { "ScaleZ", "scZ" },
-            { "FontStyle", "Font Style"},
-            { "TextVAlign","V Align"},
-            { "TextHAlign","H Align"},
-            { "TextContent","Content"},
-            { "TextSize","Size"},
+            { "TextVAlign", "V Align" },
+            { "TextHAlign", "H Align" },
+            { "TextContent", "Content" },
+            { "TextSize", "Size" },
             { "ShapeName", "Poly Shape" },
-            { "LanguageInput","Lang" },
-            { "SurfaceFilePath","File Path"},
-            { "SurfaceInvert","Invert"},
-            { "SurfaceCenter","Center"},
-            { "Alpha","Alpha"},
-            { "TextDirection","Dir"},
-            { "ObjectDimensionsId", "Obj_Id"}
+            { "LanguageInput", "Lang" },
+            { "TextDirection", "Dir" }
         };
+        foreach (var (name, label) in UnitSolidColumns)
+            headers[name + unitSuffix] = $"{label} ({unit})";
+        return headers;
+    }
+
+    private void DataGrid_AutoGeneratingColumnObject(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplySolidColumn(SolidDataGrid, MetricExcludedSolidColumns, MetricSolidHeaders, e);
+
+    private void DataGrid_AutoGeneratingColumnObjectImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e) =>
+        ApplySolidColumn(SolidDataGridImperial, ImperialExcludedSolidColumns, ImperialSolidHeaders, e);
+
+    private void ApplySolidColumn(DataGrid grid, HashSet<string> excludedColumns, Dictionary<string, string> columnHeaders, DataGridAutoGeneratingColumnEventArgs e)
+    {
+        NumericDataGridTextColumn.Apply(e);
+
+        if (excludedColumns.Contains(e.PropertyName) || ShouldExcludePropertyWithAllZeros(e.PropertyName))
+        {
+            e.Cancel = true;
+            return;
+        }
 
         if (columnHeaders.TryGetValue(e.PropertyName, out var header))
-        {
             e.Column.Header = header;
-        }
 
-        // Set FontSize to 9 for all columns
         if (e.Column is DataGridTextColumn textColumn)
-        {
             textColumn.FontSize = 12;
-        }
 
-        ConfigureSolidColumnOrder(SolidDataGrid, e);
+        ConfigureSolidColumnOrder(grid, e);
     }
 
     private void ConfigureSolidColumnOrder(DataGrid grid, DataGridAutoGeneratingColumnEventArgs e)
@@ -802,81 +366,6 @@ public partial class ScadObjectView : UserControl, INotifyPropertyChanged
             // Default: don't exclude
             _ => false
         };
-    }
-
-    private void DataGrid_AutoGeneratingColumnObjectImperial(object? sender, DataGridAutoGeneratingColumnEventArgs e)
-    {
-        NumericDataGridTextColumn.Apply(e);
-
-        // List of columns to exclude from display - Hide Metric columns for Imperial view
-        var excludedColumns = new[] { "Id", "ModuleDimensionsId", "OpenSCAD_DecimalPlaces", "CreatedAt", "Resolution", "OSCADMethod", "AxisDimensionsId", "AxisOSCADMethod", "Round_r_MM", "Round_r_IN", "Round_h_MM", "Round_h_IN", "SurfaceInvert", "SurfaceCenter", "SurfaceFilePath", "Length_MM", "Width_MM", "Height_MM", "Thickness_MM", "XOffset_MM", "YOffset_MM", "ZOffset_MM", "Material", "Radius_MM", "Radius1_MM", "Radius2_MM", "CylinderHeight_MM", "Name", "Volume_CM3", "ModuleName", "Name", "Volume_IN3", "Volume_CM3", "Alpha", "ScaleX", "ScaleY", "ScaleZ", "FontStyle", "ModuleFile", "ObjectDimensionsId" };
-
-        if (excludedColumns.Contains(e.PropertyName))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        if (ShouldExcludePropertyWithAllZeros(e.PropertyName))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        // Dictionary for custom headers to make them more user-friendly (Imperial - abbreviated)
-        var columnHeaders = new Dictionary<string, string>
-        {
-            { "Length_IN", "L (in)" },
-            { "Width_IN", "W (in)" },
-            { "Height_IN", "H (in)" },
-            { "Thickness_IN", "T (in)" },
-            { "Radius_IN", "R (in)" },
-            { "Radius1_IN", "R1 (in)" },
-            { "Radius2_IN", "R2 (in)" },
-            { "CylinderHeight_IN", "Cyl H (in)" },
-            { "XOffset_IN", "X (in)" },
-            { "YOffset_IN", "Y (in)" },
-            { "ZOffset_IN", "Z (in)" },
-            { "XRotate", "X°" },
-            { "YRotate", "Y°" },
-            { "ZRotate", "Z°" },
-            { "OperationType", "Apply To" },
-            { "Description", "Description" },
-            { "SolidType", "Solid Type" },
-            { "ModuleName", "Module Name" },
-            { "ModuleColor", "Color" },
-            { "Volume_IN3", "V (in³)" },
-            { "Layer", "L" },
-            { "ShapeName", "Poly Shape" },
-            { "ScaleX", "scX" },
-            { "ScaleY", "scY" },
-            { "ScaleZ", "scZ" },
-            { "FontStyle", "Font Style"},
-            { "TextVAlign","V Align"},
-            { "TextHAlign","H Align"},
-            { "TextContent","Content"},
-            { "TextSize","Size"},
-            { "LanguageInput","Lang" },
-            { "SurfaceFilePath","File Path"},
-            { "SurfaceInvert","Invert"},
-            { "SurfaceCenter","Center"},
-            { "Alpha","Alpha"},
-            { "TextDirection","Dir"},
-            { "ObjectDimensionsId", "Obj_Id"}
-        };
-
-        if (columnHeaders.TryGetValue(e.PropertyName, out var header))
-        {
-            e.Column.Header = header;
-        }
-
-        // Set FontSize to 9 for all columns
-        if (e.Column is DataGridTextColumn textColumn)
-        {
-            textColumn.FontSize = 12;
-        }
-
-        ConfigureSolidColumnOrder(SolidDataGridImperial, e);
     }
 
     private void SolidDataGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)

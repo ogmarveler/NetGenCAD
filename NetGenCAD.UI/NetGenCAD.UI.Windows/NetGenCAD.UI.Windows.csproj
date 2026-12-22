@@ -8,6 +8,7 @@
 		<PublishSingleFile>true</PublishSingleFile>
 		<SelfContained>true</SelfContained>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
 		<!-- Enable trimming -->
 		<PublishTrimmed>true</PublishTrimmed>
 		<!-- Use 'link' mode for aggressive trimming, or 'copyused' for safer trimming -->
@@ -16,13 +17,14 @@
 		<TrimmerSingleWarn>false</TrimmerSingleWarn>
 		<ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
 		<WindowsSdkPackageVersion>10.0.26100.53</WindowsSdkPackageVersion>
-		<PublishAot>True</PublishAot>
+		<PublishAot>False</PublishAot>
 		<UseOptimizedPublish>true</UseOptimizedPublish>
 		<!-- Add to all projects/libraries in use, to ensure AOT compatibility -->
 		<IsAotCompatible>true</IsAotCompatible>
 		<Platforms>x64</Platforms>
 		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
 		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+		<OptimizationPreference>Speed</OptimizationPreference>
 	</PropertyGroup>
 
 	<PropertyGroup>
@@ -45,7 +47,6 @@
 	  <IsPublishable>True</IsPublishable>
 	  <DebugType>none</DebugType>
 		<DebugSymbols>false</DebugSymbols>
-		<Version>0.1.0</Version>
 	</PropertyGroup>
 
 	<PropertyGroup Label="Avalonia">
@@ -81,14 +82,13 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <None Remove="NetGenCAD-0.0.5-winx64.7z" />
-	  <None Remove="NetGenCAD-0.0.6-winx64.7z" />
 	  <None Remove="NetGenCAD-0.0.9-winx64.7z" />
+	  <None Remove="NetGenCAD-0.1.0-winx64.7z" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Avalonia" Version="12.2.0" />
-		<PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+		<PackageReference Include="Avalonia" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
 		<PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
 		<FrameworkReference Include="Microsoft.Windows.SDK.NET.Ref" />
 	</ItemGroup>
@@ -100,6 +100,8 @@
 	<ItemGroup>
 	  <TrimmerRootAssembly Include="NetGenCAD.UI" />
 	  <TrimmerRootAssembly Include="ReactiveUI" />
+	  <TrimmerRootAssembly Include="ReactiveUI.Binding" />
+	  <TrimmerRootAssembly Include="ReactiveUI.Binding.Avalonia" />
 	  <TrimmerRootAssembly Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
 	</ItemGroup>
 

@@ -23,6 +23,7 @@ namespace NetGenCAD.UI.ViewModels
     {
         // Set MainView as the initial content
         private object? _mainViewContent = App.Services!.GetRequiredService<MainView>();
+        private readonly Dictionary<string, GuideView> _guideViews = new();
         private static readonly HttpClient ApiClient = new(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
         private readonly DispatcherTimer _apiTimer = new() { Interval = TimeSpan.FromSeconds(60) };
         private CancellationTokenSource? _apiMonitoring;
@@ -44,11 +45,11 @@ namespace NetGenCAD.UI.ViewModels
             NewShapeCommand = ReactiveCommand.Create(LoadScadShapeView);
             OpenFolderCommand = ReactiveCommand.CreateFromTask(MainWindow.OpenFolderAsync);
             ToggleCommand = ReactiveCommand.Create(ToggleTheme);
-            AxisViewCommand = ReactiveCommand.Create(LoadAxisView);
-            DesignerViewCommand = ReactiveCommand.Create(LoadDesignerView);
-            ShapeViewCommand = ReactiveCommand.Create(LoadShapeView);
+            AxisViewCommand = ReactiveCommand.Create(() => LoadGuide("Axis"));
+            DesignerViewCommand = ReactiveCommand.Create(() => LoadGuide("Designer"));
+            ShapeViewCommand = ReactiveCommand.Create(() => LoadGuide("Shape"));
             MainViewCommand = ReactiveCommand.Create(LoadMainView);
-            ApiGuideCommand = ReactiveCommand.Create(LoadApiGuide);
+            ApiGuideCommand = ReactiveCommand.Create(() => LoadGuide("Api"));
             CheckApiCommand = ReactiveCommand.CreateFromTask(CheckApiAsync);
             RefreshAllCommand = ReactiveCommand.Create(RefreshFromApiAsync);
             _apiTimer.Tick += async (_, _) => await CheckApiAsync();
@@ -56,7 +57,7 @@ namespace NetGenCAD.UI.ViewModels
          
         public object? MainViewContent { get => _mainViewContent; set => this.RaiseAndSetIfChanged(ref _mainViewContent, value); }
         public static void ToggleTheme() => Application.Current?.RequestedThemeVariant = Application.Current.ActualThemeVariant == ThemeVariant.Light ? ThemeVariant.Dark : ThemeVariant.Light;
-        public string Version => "0.1.Z";  // NetGenCAD version
+        public string Version => "0.2.0";  // NetGenCAD version
         public const string LocalApiAddress = "http://localhost:5000";
         public const string NamedPipeApiAddress = "NetGenCAD.Local";
         public static string UnixSocketApiAddress => Path.Combine(Path.GetTempPath(), "netgencad.socket");
@@ -143,11 +144,17 @@ namespace NetGenCAD.UI.ViewModels
 
         // SPA - Swap out views
         public void LoadCreateAxesView() => MainViewContent = App.Services!.GetRequiredService<CreateAxesView>();
-        public void LoadAxisView() => MainViewContent = App.Services!.GetRequiredService<AxisView>();
-        public void LoadDesignerView() => MainViewContent = App.Services!.GetRequiredService<DesignerView>();
-        public void LoadShapeView() => MainViewContent = App.Services!.GetRequiredService<ShapeView>();
         public void LoadMainView() => MainViewContent = App.Services!.GetRequiredService<MainView>();
-        public void LoadApiGuide() => MainViewContent = new ApiGuideView();
+        public void LoadGuide(string name)
+        {
+            if (!_guideViews.TryGetValue(name, out var view))
+            {
+                view = App.Services!.GetRequiredService<GuideView>();
+                view.LoadGuide($"avares://NetGenCAD.UI/Assets/Guides/{name}.markdown");
+                _guideViews[name] = view;
+            }
+            MainViewContent = view;
+        }
         public void LoadScadShapeView()
         {
             App.Services!.GetRequiredService<ScadShapeViewModel>().GetAxesList();  // Refresh Axes List if using singleton or scoped services

@@ -26,19 +26,26 @@ namespace NetGenCAD
     internal sealed class Program
     {
         [STAThread]
+        [RequiresDynamicCode("Calls NetGenCAD.Program.BuildAvaloniaApp(String)")]
+#pragma warning disable IL3057 // The use of 'RequiresDynamicCodeAttribute' on entry points is disallowed since the method will be called from outside the visible app.
         public static void Main(string[] args)
+#pragma warning restore IL3057 // The use of 'RequiresDynamicCodeAttribute' on entry points is disallowed since the method will be called from outside the visible app.
         {
             var rid = GetRuntimeIdentifier(); // e.g., "linux-x64", "linux-arm64"
+            var dataDirectory = GetDataDirectory();
+            InitializeDatabase(Path.Combine(dataDirectory, "Data", "netgencad.db"));
+            Directory.SetCurrentDirectory(dataDirectory);
 
             if (args.Contains("--drm")) { SilenceConsole(); BuildAvaloniaApp(rid).StartLinuxDrm(args, "/dev/dri/card1", 1D); }
             else { BuildAvaloniaApp(rid).StartWithClassicDesktopLifetime(args, shutdownMode: Avalonia.Controls.ShutdownMode.OnMainWindowClose); }
         }
 
         [RequiresUnreferencedCode("MainWindowViewModel uses reflection or dynamic code that may be trimmed.")]
+        [RequiresDynamicCode("Calls ReactiveUI.Avalonia.AppBuilderExtensions.extension(Avalonia.AppBuilder).RegisterReactiveUIViewsFromEntryAssembly()")]
         // Avalonia configuration, don't remove; also used by visual designer.
         public static AppBuilder BuildAvaloniaApp(string rid)
             => AppBuilder.Configure<App>()
-            //.UseSkia() // Skia rendering
+            .UseSkia() // Skia rendering
             .UsePlatformDetect() // Auto-selects X11, Wayland, etc., on Linux
             .With(new SkiaOptions()) // Limit GPU memory usage
             .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Glx, X11RenderingMode.Software], OverlayPopups = true, UseDBusMenu = true, WmClass = AppDomain.CurrentDomain.FriendlyName, }) // Enable GPU on Linux
@@ -46,23 +53,17 @@ namespace NetGenCAD
             .UseReactiveUIWithMicrosoftDependencyResolver(
             services =>
             {
-                //services.AddLogging(); // Add logging support
-
                 // Register dbPath as a singleton
                 services.AddSingleton(provider =>
                 {
-                    //var logger = provider.GetRequiredService<ILogger<Program>>();
                     var dbPath = GetDbPath();
-                    //logger.LogInformation("Using DB path: {DbPath}, RID: {Rid}", dbPath, rid);
                     return dbPath;
                 });
 
                 // Register in Program.cs
                 services.AddSingleton<IScadPathProvider>(provider =>
                 {
-                    //var logger = provider.GetRequiredService<ILogger<Program>>();
                     var scadPath = GetScadPath(); // Your method to get the path
-                    //logger.LogInformation("Using SCAD path: {ScadPath}, RID: {Rid}", scadPath, rid);
                     return new ScadPathProvider(scadPath);
                 });
 
@@ -71,19 +72,21 @@ namespace NetGenCAD
                 {
                     var dbPath = provider.GetRequiredService<string>();
                     SqliteConnection.ClearAllPools();
-                    var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Cache=Shared");
+                    var connectionString = new SqliteConnectionStringBuilder
+                    {
+                        DataSource = dbPath,
+                        Mode = SqliteOpenMode.ReadWrite,
+                        Cache = SqliteCacheMode.Shared
+                    }.ToString();
+                    var connection = new SqliteConnection(connectionString);
                     connection.Open(); // Open connection here    
                     return connection;
                 });
                 services.AddSingleton<MainWindowViewModel>(); // Root VM for MainWindow.axaml embedding
                 services.AddSingleton<CreateAxesViewModel>();
                 services.AddSingleton<CreateAxesView>();
-                services.AddSingleton<AxisView>();
-                services.AddSingleton<AxisViewModel>();
-                services.AddSingleton<DesignerView>();
-                services.AddSingleton<DesignerViewModel>();
-                services.AddSingleton<ShapeView>();
-                services.AddSingleton<ShapeViewModel>();
+                services.AddTransient<GuideView>(); // One instance per guide, cached by MainWindowViewModel
+                services.AddSingleton<GuideViewModel>();
                 services.AddSingleton<ScadObjectView>();
                 services.AddSingleton<ScadObjectViewModel>();
                 services.AddSingleton<ScadShapeView>();
@@ -129,17 +132,52 @@ namespace NetGenCAD
             throw new PlatformNotSupportedException("Unsupported platform");
         }
 
+        private static string GetDataDirectory()
+        {
+            var directory = Environment.GetEnvironmentVariable("NETGENCAD_DATA_DIR");
+            if (string.IsNullOrEmpty(directory))
+            {
+                var processPath = Environment.ProcessPath
+                    ?? throw new InvalidOperationException("Unable to determine the application executable path.");
+                return Path.GetFileName(processPath) == "dotnet"
+                    ? AppContext.BaseDirectory
+                    : Path.GetDirectoryName(processPath) ?? throw new InvalidOperationException("Unable to determine the application directory.");
+            }
+            if (!Path.IsPathFullyQualified(directory))
+                throw new InvalidOperationException("NETGENCAD_DATA_DIR must be an absolute path.");
+            return directory;
+        }
+
+        private static void InitializeDatabase(string destination)
+        {
+            if (File.Exists(destination))
+                return;
+
+            using var seed = typeof(Program).Assembly.GetManifestResourceStream("NetGenCAD.DatabaseSeed")
+                ?? throw new InvalidOperationException("The bundled database seed was not found.");
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            var temporaryPath = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var file = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    seed.CopyTo(file);
+                File.Move(temporaryPath, destination);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+        }
+
         private static string GetScadPath()
         {
-            // Use bin directory for object.scad
-            return Path.Combine(AppContext.BaseDirectory, "Scad");
+            return Path.Combine(GetDataDirectory(), "Scad");
         }
 
         private static string GetDbPath()
         {
-
-            // Use bin directory for netgencad.db
-            return Path.Combine(AppContext.BaseDirectory, "Data", "netgencad.db");
+            return Path.Combine(GetDataDirectory(), "Data", "netgencad.db");
         }
     }
 }

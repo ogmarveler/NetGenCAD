@@ -12,6 +12,7 @@
 		<Platforms>x64;ARM64</Platforms>
 		<IncludeHttpRuleProtos>true</IncludeHttpRuleProtos>
 		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
@@ -66,16 +67,18 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Avalonia" Version="12.2.0" />
+		<PackageReference Include="Avalonia" Version="12.2.2" />
 		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
-		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
-		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
 		<PackageReference Include="Markdown.Avalonia.Tight" Version="12.0.2" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-		<PackageReference Include="ReactiveUI" Version="28.0.0" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+		<PackageReference Include="ReactiveUI" Version="28.1.0" />
 		<PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
 		<PackageReference Include="ReactiveUI.Avalonia.Microsoft.Extensions.DependencyInjection" Version="12.1.9" />
+		<PackageReference Include="ReactiveUI.Binding.Avalonia" Version="12.2.0" />
 		<PackageReference Include="System.Reactive" Version="7.0.0" />
 	</ItemGroup>
 
@@ -85,9 +88,6 @@
 		<ProjectReference Include="..\..\NetGenCAD.Designer\NetGenCAD.Designer.csproj" />
 		<Compile Update="Views\MainView.axaml.cs">
 		  <DependentUpon>MainView.axaml</DependentUpon>
-		</Compile>
-		<Compile Update="Views\ShapeView.axaml.cs">
-		  <DependentUpon>ShapeView.axaml</DependentUpon>
 		</Compile>
 		<None Update="Data\netgencad.db">
 		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
