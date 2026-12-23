@@ -5,8 +5,8 @@ This application is a no-code tool for generating custom objects used in OpenSCA
 ###### 
 #### Prerequisites
 * **You need a CAD renderer installed (OpenSCAD recommended):** [OpenSCAD](https://openscad.org/downloads.html)
-* [NetGenCAD for Windows (x64)](https://github.com/ogmarveler/NetGenCAD/releases/tag/v020winx64)
-* [NetGenCAD for Linux (x64)](https://github.com/ogmarveler/NetGenCAD/releases/tag/v020linuxx64)
+* [NetGenCAD for Windows (x64)](https://github.com/ogmarveler/NetGenCAD/releases/tag/v020)
+* [NetGenCAD for Linux (x64)](https://github.com/ogmarveler/NetGenCAD/releases/tag/v020)
 * **NetGenCAD for MacOS (x64 & arm64)** Coming Soon!
 
 ###### 
