@@ -93,6 +93,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\NetGenCAD.UI\NetGenCAD.UI.csproj" />
 		<EmbeddedResource Include="..\NetGenCAD.UI\Data\netgencad.db" LogicalName="NetGenCAD.DatabaseSeed" />
+		<EmbeddedResource Include="..\NetGenCAD.UI\Scad\Images\logo-large.png" LogicalName="NetGenCAD.ScadLogo" />
 	</ItemGroup>
 
 	<ItemGroup>

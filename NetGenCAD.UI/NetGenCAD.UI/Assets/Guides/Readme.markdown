@@ -3,7 +3,10 @@
 ###### 
 * This application is a no-code tool for generating custom objects used in OpenSCAD, a solid 3D CAD modeler. 
 * It is assumed that users have a basic understanding of OpenSCAD and its functionalities.
-* You need a CAD renderer installed (OpenSCAD recommended): [OpenSCAD](https://openscad.org/downloads.html)
+* The Render button opens OpenSCAD when detected at startup; restart NetGenCAD after installing it.
+* Linux: the app looks for OpenSCAD on `PATH` and in common directories, including `/snap/bin`. It normally stores these under `~/.local/share/NetGenCAD`.
+* Snap: copy your existing data to a non-hidden directory such as `~/Documents/NetGenCAD`, and launch with `XDG_DATA_HOME="$HOME/Documents" netgencad`.
+* Ensure the snap's `home` interface is connected and use the same data directory on subsequent launches.
 * Examples of Objects Created Below
 ###### 
 ###### 

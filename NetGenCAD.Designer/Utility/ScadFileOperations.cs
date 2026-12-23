@@ -11,10 +11,12 @@ namespace NetGenCAD.Designer.Utility
         // Track opened files to prevent duplicates
         private static readonly HashSet<string> _openedFiles = new(StringComparer.OrdinalIgnoreCase);
         private static readonly object _lock = new();
+        private static readonly Lazy<string?> _openScadPath = new(FindInstalledOpenScadExecutable);
+
+        public static string? GetInstalledOpenScadPath() => _openScadPath.Value;
 
         /// <summary>
-        /// Opens a .scad file using the default application associated with .scad files.
-        /// This respects the user's preference for OpenSCAD or any other SCAD IDE.
+        /// Opens a .scad file in OpenSCAD on Linux when available, or using the default file association.
         /// </summary>
         /// <param name="scadFilePath">Full path to the .scad file</param>
         /// <param name="allowDuplicates">If false, prevents opening the same file multiple times</param>
@@ -58,14 +60,21 @@ namespace NetGenCAD.Designer.Utility
 
             try
             {
-                // Let the OS decide which application to use based on file association
+                var openScadPath = OperatingSystem.IsLinux() ? GetInstalledOpenScadPath() : null;
                 var startInfo = new ProcessStartInfo
                 {
-                    FileName = scadFilePath,
-                    UseShellExecute = true // Critical: This tells OS to use default app
+                    FileName = openScadPath ?? normalizedPath,
+                    UseShellExecute = openScadPath == null
                 };
+                if (openScadPath != null)
+                    startInfo.ArgumentList.Add(normalizedPath);
 
-                Process.Start(startInfo);
+                using var process = Process.Start(startInfo);
+                if (openScadPath != null && process == null)
+                {
+                    Console.WriteLine("Failed to start OpenSCAD.");
+                    return false;
+                }
 
                 // Track the opened file
                 if (!allowDuplicates)
@@ -474,33 +483,66 @@ namespace NetGenCAD.Designer.Utility
 
         private static string FindOpenScadExecutable()
         {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            return GetInstalledOpenScadPath() ?? (OperatingSystem.IsWindows() ? "openscad.exe" :
+                OperatingSystem.IsMacOS() ? "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD" : "openscad");
+        }
+
+        private static string? FindInstalledOpenScadExecutable()
+        {
+            var pathDirectories = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+
+            if (OperatingSystem.IsWindows())
             {
                 var paths = new[]
                 {
-            @"C:\Program Files\OpenSCAD (Nightly)\openscad.exe",
-            @"C:\Program Files\OpenSCAD\openscad.exe",
-            @"C:\Program Files (x86)\OpenSCAD\openscad.exe"
-        };
-                return paths.FirstOrDefault(File.Exists) ?? "openscad.exe";
-            }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            {
-                // Prioritize nightly if installed (apt/snap), then stable
-                var paths = new[] { "/usr/bin/openscad-nightly", "/usr/bin/openscad", "/usr/local/bin/openscad" };
-                return paths.FirstOrDefault(File.Exists) ?? "openscad";  // Falls to PATH
-            }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            {
-                var paths = new[]
-                {
-            "/Applications/OpenSCAD (Nightly).app/Contents/MacOS/OpenSCAD",
-            "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
-        };
-                return paths.FirstOrDefault(File.Exists) ?? "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD";
+                    @"C:\Program Files\OpenSCAD (Nightly)\openscad.exe",
+                    @"C:\Program Files\OpenSCAD\openscad.exe",
+                    @"C:\Program Files (x86)\OpenSCAD\openscad.exe"
+                };
+                var installedPath = paths.FirstOrDefault(File.Exists);
+                if (installedPath != null)
+                    return installedPath;
+
+                return FindOnPath(pathDirectories, ["openscad.exe"]);
             }
 
-            return "openscad";  // Fallback
+            if (OperatingSystem.IsLinux())
+                return FindOnPath(pathDirectories.Concat(["/usr/bin", "/usr/local/bin", "/snap/bin"]), ["openscad", "openscad-nightly"]);
+
+            if (OperatingSystem.IsMacOS())
+            {
+                return new[]
+                {
+                    "/Applications/OpenSCAD (Nightly).app/Contents/MacOS/OpenSCAD",
+                    "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+                }.FirstOrDefault(File.Exists);
+            }
+
+            return null;
+        }
+
+        private static string? FindOnPath(IEnumerable<string> directories, string[] names)
+        {
+            foreach (var directory in directories)
+            {
+                foreach (var name in names)
+                {
+                    try
+                    {
+                        var candidate = Path.GetFullPath(Path.Combine(directory.Trim('"'), name));
+                        if (File.Exists(candidate) && (!OperatingSystem.IsLinux() ||
+                            (File.GetUnixFileMode(candidate) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0))
+                            return candidate;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+                    {
+                        Console.WriteLine($"Unable to inspect OpenSCAD directory {directory}: {ex.Message}");
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }

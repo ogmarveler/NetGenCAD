@@ -16,7 +16,7 @@
 	mc:Ignorable="d">
 
 	<UserControl.Styles>
-		<Style Selector="Button.splitCardAction">
+		<Style Selector=":is(Button).splitCardAction">
 			<Setter Property="Background" Value="Transparent" />
 			<Setter Property="Foreground" Value="{DynamicResource CardForeground}" />
 			<Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -135,7 +135,7 @@
 								</StackPanel>
 							</Button>
 							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
-								<Button Classes="splitCardAction" Content="API" IsEnabled="False" ToolTip.Tip="API view is not available yet" >
+								<Button Classes="splitCardAction" IsEnabled="False" ToolTip.Tip="API view is not available yet" >
 									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
 										<TextBlock Text="API" HorizontalAlignment="Center" />
 										<TextBlock Text="Settings" HorizontalAlignment="Center" />
@@ -152,27 +152,47 @@
 					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 30,6 L 0,6 M 6,0 L 0,6 L 6,12" />
 
 					<!-- Open Renderer -->
-					<Button Classes="card homeCard" Content="Render" IsEnabled="False" ToolTip.Tip="Render view is not available yet" />
+					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
+						<Grid ColumnDefinitions="*,*">
+							<Button Classes="splitCardAction" AutomationProperties.Name="Render" Command="{Binding OpenRendererCommand}" IsEnabled="{Binding CanOpenRenderer}" ToolTip.Tip="Open OpenSCAD">
+								<StackPanel HorizontalAlignment="Center" Spacing="5" IsVisible="{Binding CanOpenRenderer}">
+									<Image Source="avares://NetGenCAD.UI/Assets/Images/openscad-logo.png" Width="25" Height="25" />
+									<TextBlock Text="OpenSCAD" HorizontalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
+								<HyperlinkButton Classes="splitCardAction" Theme="{DynamicResource {x:Type Button}}" IsEnabled="True" ToolTip.Tip="Download OpenSCAD as the renderer to use in NetGenCAD" NavigateUri="https://openscad.org/downloads.html" >
+									<HyperlinkButton.Content>
+										<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+											<TextBlock Text="Get" HorizontalAlignment="Center" />
+											<TextBlock Text="Renderer" HorizontalAlignment="Center" />
+										</StackPanel>
+									</HyperlinkButton.Content>
+								</HyperlinkButton>
+							</Border>
+						</Grid>
+					</Border>
 
 					<Path Width="32" Height="12" VerticalAlignment="Center" Stroke="{DynamicResource CardForeground}" StrokeThickness="2" Data="M 30,6 L 0,6 M 6,0 L 0,6 L 6,12" />
 
 					<!-- Open Folders -->
 					<Border Classes="card" Width="200" MinHeight="90" BorderBrush="{DynamicResource CardForeground}">
 						<Grid ColumnDefinitions="*,*">
-							<Button Classes="splitCardAction" ToolTip.Tip="Open folder containing output and resource files" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).OpenFolderCommand}" >
-								<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
-									<TextBlock Text="Project" HorizontalAlignment="Center" />
-									<TextBlock Text="Folder" HorizontalAlignment="Center" />
+							<Button Classes="splitCardAction" AutomationProperties.Name="Open folder hierarchy"
+									Command="{Binding ShowHierarchyCommand}">
+								<StackPanel HorizontalAlignment="Center" Spacing="5">
+									<PathIcon Width="25" Height="25" Data="{StaticResource app_folder_regular}" HorizontalAlignment="Center" Background="{DynamicResource DarkBlueForeground}" Foreground="{DynamicResource DarkBlueBackground}" />
+									<TextBlock Text="Hierarchy" HorizontalAlignment="Center" />
 								</StackPanel>
 							</Button>
 							<Border Grid.Column="1" BorderBrush="{DynamicResource CardForeground}" BorderThickness="1,0,0,0">
-								<Button Classes="splitCardAction" AutomationProperties.Name="Open folder hierarchy"
-									Command="{Binding ShowHierarchyCommand}">
-									<StackPanel HorizontalAlignment="Center" Spacing="5">
-										<PathIcon Width="25" Height="25" Data="{StaticResource app_folder_regular}" HorizontalAlignment="Center" Background="{DynamicResource DarkBlueForeground}" Foreground="{DynamicResource DarkBlueBackground}" />
-										<TextBlock Text="Hierarchy" HorizontalAlignment="Center" />
+								<Button Classes="splitCardAction" ToolTip.Tip="Open folder containing output and resource files" Command="{Binding $parent[views:MainWindow].((vm:MainWindowViewModel)DataContext).OpenFolderCommand}" >
+									<StackPanel HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
+										<TextBlock Text="Project" HorizontalAlignment="Center" />
+										<TextBlock Text="Folder" HorizontalAlignment="Center" />
 									</StackPanel>
 								</Button>
+								
 							</Border>
 						</Grid>
 					</Border>
@@ -197,7 +217,7 @@
 		</StackPanel>
 	</Border>
 
-		<views:ModalDialog Title="Folder Hierarchy" IsOpen="{Binding IsHierarchyModalOpen, Mode=TwoWay}" VerticalAlignment="Top" MaxWidth="1920">
+		<views:ModalDialog Title="Folder Hierarchy" IsOpen="{Binding IsHierarchyModalOpen, Mode=TwoWay}" VerticalAlignment="Top">
 			<views:ModalDialog.Content>
 				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
 					<SelectableTextBlock
@@ -207,6 +227,11 @@
                     Text="{Binding HierarchyText}"
                     TextWrapping="Wrap" />
 				</ScrollViewer>
+			</views:ModalDialog.Content>
+		</views:ModalDialog>
+		<views:ModalDialog Title="Renderer Error" IsOpen="{Binding IsRendererErrorOpen, Mode=TwoWay}">
+			<views:ModalDialog.Content>
+				<TextBlock Text="{Binding RendererError}" TextWrapping="Wrap" />
 			</views:ModalDialog.Content>
 		</views:ModalDialog>
 	</Grid>

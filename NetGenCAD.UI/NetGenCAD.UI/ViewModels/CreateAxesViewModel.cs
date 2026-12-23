@@ -519,7 +519,7 @@ namespace NetGenCAD.UI.ViewModels
                 if (openFile)
                 {
                     if (!await ScadFileOperations.OpenScadFileAsync(previewPath, allowDuplicates: false))
-                        throw new IOException("Could not open the preview. Check the default application for .scad files.");
+                        throw new IOException("Could not open the preview. Check the OpenSCAD installation or the default application for .scad files.");
                     _previewOpened = true;
                 }
                 return true;

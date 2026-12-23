@@ -102,8 +102,67 @@ namespace NetGenCAD.Core.Utility
             if (solidType?.ToLower() == "text")
                 return $"{oscadMethod} {sanitizedMethod} }}";
 
-            // Return the module definition
-            return $"{oscadMethod} {sanitizedMethod} }}".ToLower();
+            return $"{oscadMethod} {LowercasePreservingSurfacePaths(sanitizedMethod)} }}";
+        }
+
+        private static string LowercasePreservingSurfacePaths(string method)
+        {
+            if (!method.Contains("surface", StringComparison.OrdinalIgnoreCase))
+                return method.ToLower();
+
+            var tokens = Regex.Matches(method,
+                @"(?<skip>\s+|//[^\r\n]*|/\*[\s\S]*?\*/)|(?<string>""(?:\\.|[^""\\])*"")|(?<identifier>[A-Za-z_$][A-Za-z0-9_$]*)|.",
+                RegexOptions.Singleline, TimeSpan.FromSeconds(2))
+                .Cast<Match>()
+                .Where(token => !token.Groups["skip"].Success)
+                .ToArray();
+            var paths = new List<Match>();
+
+            for (var i = 0; i + 1 < tokens.Length; i++)
+            {
+                if (!tokens[i].Groups["identifier"].Success ||
+                    !tokens[i].Value.Equals("surface", StringComparison.OrdinalIgnoreCase) ||
+                    tokens[i + 1].Value != "(")
+                    continue;
+
+                var depth = 0;
+                var argumentStart = true;
+                for (var j = i + 2; j < tokens.Length; j++)
+                {
+                    var token = tokens[j];
+                    if (depth == 0 && token.Value == ")")
+                        break;
+                    if (depth == 0 && token.Value == ",")
+                    {
+                        argumentStart = true;
+                        continue;
+                    }
+                    if (depth == 0 && argumentStart && token.Groups["identifier"].Success &&
+                        token.Value.Equals("file", StringComparison.OrdinalIgnoreCase) &&
+                        j + 2 < tokens.Length && tokens[j + 1].Value == "=" &&
+                        tokens[j + 2].Groups["string"].Success)
+                    {
+                        paths.Add(tokens[j + 2]);
+                        break;
+                    }
+                    if (token.Value is "(" or "[" or "{")
+                        depth++;
+                    else if (token.Value is ")" or "]" or "}")
+                        depth--;
+                    argumentStart = false;
+                }
+            }
+
+            var result = new StringBuilder(method.Length);
+            var start = 0;
+            foreach (var path in paths.OrderBy(path => path.Index))
+            {
+                result.Append(method[start..path.Index].ToLower());
+                result.Append(path.Value);
+                start = path.Index + path.Length;
+            }
+            result.Append(method[start..].ToLower());
+            return result.ToString();
         }
 
         /// <summary>
