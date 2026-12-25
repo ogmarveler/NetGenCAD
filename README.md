@@ -62,7 +62,7 @@ This application is a no-code tool for generating custom objects used in OpenSCA
 ###### 
 ###### 
 ###### 
-### Silver USD Coin in "Photovoltaic Black"
+### Silver USD Coin in "Photovoltaic Ultraviolet"
 ###### 
 ![Coin](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/coin.png)
 ###### 
