@@ -52,14 +52,12 @@ This application is a no-code tool for generating custom objects used in OpenSCA
 ![Axis Creation](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/axisCreationNew.png)
 
 ######
-## Examples of Objects Created Below
-###### 
 ###### 
 ## The Big XII in "Stone Grey"
 ###### 
 ![Big XII](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandments.png)
 ###### 
-![Big XII Create Dark](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandmentsCreate.png)>
+![Big XII Create Dark](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandmentsCreate.png)
 ###### 
 ###### 
 ###### 
