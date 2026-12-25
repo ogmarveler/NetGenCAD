@@ -59,7 +59,7 @@ This application is a no-code tool for generating custom objects used in OpenSCA
 ###### 
 ![Big XII](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandments.png)
 ###### 
-<![Big XII Create Dark](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandmentsCreate.png)>
+![Big XII Create Dark](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandmentsCreate.png)>
 ###### 
 ###### 
 ###### 
