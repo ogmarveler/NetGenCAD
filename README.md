@@ -53,7 +53,7 @@ This application is a no-code tool for generating custom objects used in OpenSCA
 
 ######
 ###### 
-## The Big XII in "Stone Grey"
+## The Big XII in "Stone Blue"
 ###### 
 ![Big XII](NetGenCAD.UI/NetGenCAD.UI/Assets/Images/twelveComandments.png)
 ###### 
